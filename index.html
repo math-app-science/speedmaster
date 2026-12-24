@@ -95,6 +95,38 @@
       margin: 0.25rem 0;
     }
 
+    /* 文中・模範解答・解説用のきれいな縦分数 */
+    .inline-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 0.16em;
+      font-size: 0.88em;
+      font-weight: 800;
+    }
+    .inline-frac > .f-num {
+      padding: 0 0.2em 0.08em;
+      border-bottom: 2px solid currentColor;
+      text-align: center;
+      min-width: 1.25em;
+    }
+    .inline-frac > .f-den {
+      padding: 0.08em 0.2em 0;
+      text-align: center;
+      min-width: 1.25em;
+    }
+    .inline-mixed {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.1em;
+    }
+    .inline-mixed > .f-whole {
+      margin-right: 0.06em;
+    }
+
     .numpad-btn {
       transition: transform 0.08s ease, background-color 0.1s ease;
       user-select: none;
@@ -125,7 +157,7 @@
       </div>
       <button id="qrOpenBtn" class="flex items-center gap-1.5 bg-white hover:bg-amber-50 active:scale-95 text-amber-900 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl shadow border-2 border-amber-600 transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 4h2v-2h-2v2zm-2-2h2v2h-2v-2z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 4h2v2h-2v-2zm-2-2h2v2h-2v-2z"/>
         </svg>
         共有QR
       </button>
@@ -172,13 +204,13 @@
 
         <div id="questionText" class="text-lg sm:text-xl font-bold leading-relaxed text-slate-800 flex flex-wrap items-center gap-y-2"></div>
 
-        <div id="hintBox" class="hidden mt-3 p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-bold text-sky-800 animate-pop"></div>
+        <div id="hintBox" class="hidden mt-3 p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-bold text-sky-800 leading-relaxed animate-pop"></div>
       </div>
 
       <!-- 判定・解説エリア -->
       <div id="feedbackBox" class="hidden mt-4 p-3.5 rounded-2xl border-2 animate-pop">
-        <div class="flex items-center gap-2 font-extrabold text-base mb-1" id="feedbackTitle"></div>
-        <div class="text-xs sm:text-sm font-bold leading-relaxed" id="feedbackExp"></div>
+        <div class="flex flex-wrap items-center gap-1.5 font-extrabold text-base mb-1.5" id="feedbackTitle"></div>
+        <div class="text-xs sm:text-sm font-bold leading-loose" id="feedbackExp"></div>
       </div>
     </section>
 
@@ -241,6 +273,18 @@
   </div>
 
   <script>
+    // 分数表記（"3/40" や "2と2/3"）をきれいな縦分数HTMLに変換
+    function fracHTML(num, den) {
+      return `<span class="inline-frac"><span class="f-num">${num}</span><span class="f-den">${den}</span></span>`;
+    }
+
+    function formatMathText(text) {
+      if (text == null) return '';
+      return String(text)
+        .replace(/(\d+)と(\d+)\/(\d+)/g, (_, w, n, d) => `<span class="inline-mixed"><span class="f-whole">${w}</span>${fracHTML(n, d)}</span>`)
+        .replace(/(\d+)\/(\d+)/g, (_, n, d) => fracHTML(n, d));
+    }
+
     // オフライン対応 QRコード生成（Byteモード / Version 1〜10 / ECC-L）
     const OfflineQR = (() => {
       const EXP = new Uint8Array(256);
@@ -282,7 +326,6 @@
         return msg.slice(data.length);
       }
 
-      // [version, totalDataBytes, ecBytesPerBlock] (ECC-L, 1ブロック構成)
       const SPECS = [
         [1, 19, 7],
         [2, 34, 10],
@@ -361,7 +404,6 @@
         grid[size - 8][8] = true;
         reserved[size - 8][8] = true;
 
-        // フォーマット情報領域を予約
         for (let i = 0; i < 9; i++) {
           reserved[8][i] = true;
           reserved[i][8] = true;
@@ -371,7 +413,6 @@
           reserved[size - 1 - i][8] = true;
         }
 
-        // ビット列作成（Byteモード: 0100）
         const bits = [];
         const pushBits = (val, len) => {
           for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
@@ -400,7 +441,6 @@
         const ecBytes = rsEncode(dataBytes, ecLen);
         const codewords = dataBytes.concat(ecBytes);
 
-        // ジグザグ配置
         let bitIdx = 0;
         let dir = -1;
         for (let col = size - 1; col > 0; col -= 2) {
@@ -419,14 +459,12 @@
           dir = -dir;
         }
 
-        // マスク0: (r + c) % 2 === 0
         for (let r = 0; r < size; r++) {
           for (let c = 0; c < size; c++) {
             if (!reserved[r][c] && (r + c) % 2 === 0) grid[r][c] = !grid[r][c];
           }
         }
 
-        // フォーマット情報 (ECC-L=01, Mask=0=000 -> BCH 0x77c4)
         const fmtInfo = 0x77c4;
         const fmtBits = [];
         for (let i = 14; i >= 0; i--) fmtBits.push(((fmtInfo >> i) & 1) === 1);
@@ -719,7 +757,7 @@
             num: 3,
             den: 40,
             hint: '200m＝1/5km。1/5 ÷ 8/3 ＝ 1/5 × 3/8 ＝ 3/40 時間！',
-            exp: '0.2 ÷ (8/3) ＝ 3/40 時間'
+            exp: '200m ＝ 1/5km。1/5 ÷ 2と2/3 ＝ 1/5 ÷ 8/3 ＝ 1/5 × 3/8 ＝ 3/40 時間'
           },
           {
             type: 'fraction',
@@ -728,8 +766,8 @@
             after: '時間かかります。',
             num: 1,
             den: 4,
-            hint: '900m＝0.9km。0.9 ÷ 3.6 ＝ 1/4 時間！',
-            exp: '0.9 ÷ 3.6 ＝ 1/4 時間'
+            hint: '900m＝0.9km。0.9 ÷ 3.6 ＝ 9/36 を約分して 1/4 時間！',
+            exp: '900m ＝ 0.9km。0.9 ÷ 3.6 ＝ 9/36 ＝ 1/4 時間'
           },
           {
             type: 'fraction',
@@ -739,7 +777,7 @@
             num: 4,
             den: 15,
             hint: '400m＝0.4km。0.4 ÷ 1.5 ＝ 4/15 分！',
-            exp: '0.4 ÷ 1.5 ＝ 4/15 分'
+            exp: '400m ＝ 0.4km。0.4 ÷ 1.5 ＝ 4/15 分'
           },
           {
             type: 'fraction',
@@ -748,8 +786,8 @@
             after: '分かかります。',
             num: 3,
             den: 20,
-            hint: '150m＝0.15km。約分して 3/20 分！',
-            exp: '150/1000 ＝ 3/20 分'
+            hint: '150m＝150/1000km。約分して 3/20 分！',
+            exp: '150 ÷ 1000 ＝ 150/1000 ＝ 3/20 分'
           }
         ];
         return pick(fracProblems);
@@ -875,36 +913,36 @@
 
       el.qCount.textContent = qIndex;
       el.problemTag.textContent = currentQ.tag;
-      el.hintBox.textContent = `💡 ヒント：${currentQ.hint}`;
+      el.hintBox.innerHTML = `💡 ヒント：${formatMathText(currentQ.hint)}`;
 
       if (isFrac) {
         el.questionText.innerHTML = `
-          <span>${currentQ.before}</span>
+          <span>${formatMathText(currentQ.before)}</span>
           <span class="fraction-display">
             <span id="input-num" class="fraction-input active" onclick="selectFractionField('num')"></span>
             <span class="fraction-line"></span>
             <span id="input-den" class="fraction-input" onclick="selectFractionField('den')"></span>
           </span>
-          <span>${currentQ.after}</span>
+          <span>${formatMathText(currentQ.after)}</span>
         `;
       } else {
         el.questionText.innerHTML = `
-          <span>${currentQ.before}</span>
+          <span>${formatMathText(currentQ.before)}</span>
           <span id="answerBlank" class="blank-box">？</span>
-          <span>${currentQ.after}</span>
+          <span>${formatMathText(currentQ.after)}</span>
         `;
       }
     }
 
-    function showNotice(title, exp, tone = 'amber') {
+    function showNotice(titleHtml, expText, tone = 'amber') {
       const map = {
         amber: 'border-amber-300 bg-amber-50 text-amber-900',
         emerald: 'border-emerald-300 bg-emerald-50 text-emerald-900',
         rose: 'border-rose-300 bg-rose-50 text-rose-900'
       };
       el.feedbackBox.className = `mt-4 p-3.5 rounded-2xl border-2 animate-pop ${map[tone]}`;
-      el.feedbackTitle.innerHTML = title;
-      el.feedbackExp.textContent = exp;
+      el.feedbackTitle.innerHTML = titleHtml;
+      el.feedbackExp.innerHTML = formatMathText(expText);
       el.feedbackBox.classList.remove('hidden');
     }
 
@@ -938,13 +976,21 @@
           showNotice('⭕ 正解！すごい！！', `【考え方】 ${currentQ.exp}`, 'emerald');
         } else if (rNum === currentQ.num && rDen === currentQ.den) {
           renderAnswerDisplay('wrong');
-          showNotice('✨ おしい！約分しよう！', `値は合っているよ。これ以上われない分数（${currentQ.num}/${currentQ.den}）に直そう。`, 'amber');
+          showNotice(
+            '✨ おしい！約分しよう！',
+            `値は合っているよ。これ以上われない分数（${currentQ.num}/${currentQ.den}）に直そう。`,
+            'amber'
+          );
           return;
         } else {
           isAnswered = true;
           streak = 0;
           renderAnswerDisplay('wrong');
-          showNotice(`❌ おしい！正解は ${currentQ.num}/${currentQ.den}`, `【考え方】 ${currentQ.exp}`, 'rose');
+          showNotice(
+            `❌ おしい！正解は ${fracHTML(currentQ.num, currentQ.den)}`,
+            `【考え方】 ${currentQ.exp}`,
+            'rose'
+          );
         }
       } else {
         if (!userInput || userInput === '.') {
