@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>目指せ！スピードマスター！！ - 速さの計算練習</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #FFFDF7;
+      color: #334155;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .blank-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 4.2rem;
+      height: 2.8rem;
+      padding: 0 0.65rem;
+      margin: 0 0.25rem;
+      border: 3px solid #F59E0B;
+      border-radius: 0.75rem;
+      background-color: #FFFBEB;
+      color: #B45309;
+      font-weight: 800;
+      font-size: 1.45rem;
+      vertical-align: middle;
+      transition: all 0.15s ease;
+    }
+    .blank-box.correct {
+      border-color: #10B981;
+      background-color: #ECFDF5;
+      color: #047857;
+    }
+    .blank-box.wrong {
+      border-color: #EF4444;
+      background-color: #FEF2F2;
+      color: #B91C1C;
+    }
+
+    /* 分数化.html 参考の分子・分母入力欄 */
+    .fraction-display {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      min-width: 4.8rem;
+      margin: 0 0.35rem;
+    }
+    .fraction-input {
+      width: 100%;
+      min-height: 3.1rem;
+      padding: 0.2rem 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      border: 3px dashed #CBD5E1;
+      border-radius: 0.75rem;
+      background: #F8FAFC;
+      color: #1E3A8A;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+    .fraction-input.active {
+      border-style: solid;
+      border-color: #2563EB;
+      background: #EFF6FF;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+    .fraction-input.correct {
+      border-style: solid;
+      border-color: #10B981;
+      background: #ECFDF5;
+      color: #047857;
+    }
+    .fraction-input.wrong {
+      border-style: solid;
+      border-color: #EF4444;
+      background: #FEF2F2;
+      color: #B91C1C;
+    }
+    .fraction-line {
+      width: 100%;
+      height: 4px;
+      background: #1E293B;
+      border-radius: 999px;
+      margin: 0.25rem 0;
+    }
+
+    .numpad-btn {
+      transition: transform 0.08s ease, background-color 0.1s ease;
+      user-select: none;
+    }
+    .numpad-btn:active {
+      transform: scale(0.94);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 固定ヘッダー -->
+  <header class="sticky top-0 z-40 bg-amber-400 text-amber-950 shadow-md border-b-4 border-amber-500">
+    <div class="max-w-xl mx-auto px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🐯</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">スピードマスター！</h1>
+          <p class="text-[11px] font-bold text-amber-900">小5算数・速さの計算練習</p>
+        </div>
+      </div>
+      <button id="qrOpenBtn" class="flex items-center gap-1.5 bg-white hover:bg-amber-50 active:scale-95 text-amber-900 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl shadow border-2 border-amber-600 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 4h2v-2h-2v2zm-2-2h2v2h-2v-2z"/>
+        </svg>
+        共有QR
+      </button>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-xl w-full mx-auto px-3 sm:px-4 py-4 flex flex-col gap-3">
+
+    <!-- コース切り替えタブ -->
+    <div class="grid grid-cols-3 gap-2 bg-amber-100/80 p-1.5 rounded-2xl border-2 border-amber-200">
+      <button data-mode="basic" class="mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition bg-amber-500 text-white shadow">
+        基本練習<br><span class="text-[10px] font-bold opacity-90">練習1〜3</span>
+      </button>
+      <button data-mode="convert" class="mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition text-amber-900 hover:bg-amber-200/70">
+        単位変換<br><span class="text-[10px] font-bold opacity-80">練習4〜5</span>
+      </button>
+      <button data-mode="applied" class="mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition text-amber-900 hover:bg-amber-200/70">
+        応用練習<br><span class="text-[10px] font-bold opacity-80">練習6〜7</span>
+      </button>
+    </div>
+
+    <!-- スコアバー -->
+    <div class="flex items-center justify-between bg-white rounded-2xl px-4 py-2 border-2 border-slate-200 shadow-sm text-sm font-bold">
+      <div class="flex items-center gap-3">
+        <span class="text-slate-600">第 <span id="qCount" class="text-amber-600 text-base font-extrabold">1</span> / 10 問</span>
+        <span class="text-emerald-600">正解: <span id="scoreCount" class="text-base font-extrabold">0</span></span>
+      </div>
+      <div class="flex items-center gap-1.5 text-orange-500">
+        <span>🔥</span>
+        <span>連続 <span id="streakCount" class="text-base font-extrabold">0</span></span>
+      </div>
+    </div>
+
+    <!-- 問題エリア -->
+    <section id="quizCard" class="bg-white rounded-3xl p-5 sm:p-6 border-4 border-amber-200 shadow-sm flex flex-col justify-between min-h-[210px]">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <span id="problemTag" class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded-lg">練習1</span>
+          <button id="hintBtn" class="text-xs font-bold text-sky-600 hover:text-sky-700 underline decoration-dotted underline-offset-4">
+            💡 ヒントを見る
+          </button>
+        </div>
+
+        <div id="questionText" class="text-lg sm:text-xl font-bold leading-relaxed text-slate-800 flex flex-wrap items-center gap-y-2"></div>
+
+        <div id="hintBox" class="hidden mt-3 p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-bold text-sky-800 animate-pop"></div>
+      </div>
+
+      <!-- 判定・解説エリア -->
+      <div id="feedbackBox" class="hidden mt-4 p-3.5 rounded-2xl border-2 animate-pop">
+        <div class="flex items-center gap-2 font-extrabold text-base mb-1" id="feedbackTitle"></div>
+        <div class="text-xs sm:text-sm font-bold leading-relaxed" id="feedbackExp"></div>
+      </div>
+    </section>
+
+    <!-- 10問終了結果カード -->
+    <section id="resultCard" class="hidden bg-white rounded-3xl p-6 border-4 border-emerald-300 shadow-sm text-center animate-pop">
+      <div class="text-5xl mb-2" id="resultEmoji">🏆</div>
+      <h2 class="text-2xl font-extrabold text-slate-800 mb-1">10問クリア！</h2>
+      <p class="text-sm font-bold text-slate-500 mb-4" id="resultModeLabel"></p>
+      <div class="bg-amber-50 rounded-2xl py-4 px-6 inline-block border-2 border-amber-200 mb-5">
+        <span class="text-sm font-bold text-amber-800">スコア</span>
+        <div class="text-4xl font-extrabold text-amber-600 mt-1"><span id="finalScore">0</span> / 10</div>
+      </div>
+      <div>
+        <button id="restartBtn" class="w-full sm:w-auto px-8 py-3.5 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-lg rounded-2xl shadow-md border-b-4 border-amber-700 active:translate-y-0.5 transition">
+          もう一度チャレンジ！
+        </button>
+      </div>
+    </section>
+
+    <!-- テンキーエリア -->
+    <section id="numpadArea" class="bg-slate-100 p-3 rounded-3xl border-2 border-slate-200 shadow-inner mt-auto">
+      <div class="grid grid-cols-3 gap-2">
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="7">7</button>
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="8">8</button>
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="9">9</button>
+
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="4">4</button>
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="5">5</button>
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="6">6</button>
+
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="1">1</button>
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="2">2</button>
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="3">3</button>
+
+        <button class="numpad-btn bg-slate-200 hover:bg-slate-300 text-slate-700 text-xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-400" data-key="C">C</button>
+        <button class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-2xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300" data-key="0">0</button>
+        <button id="switchBtn" class="numpad-btn bg-blue-100 hover:bg-blue-200 text-blue-800 text-lg font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-blue-300 disabled:opacity-40 disabled:cursor-not-allowed" data-key="SWITCH">切替</button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 mt-2">
+        <button id="dotBtn" class="numpad-btn bg-white hover:bg-slate-50 text-slate-800 text-xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed" data-key=".">.</button>
+        <button class="numpad-btn bg-rose-100 hover:bg-rose-200 text-rose-700 text-sm sm:text-base font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-rose-300" data-key="BS">⌫ 1文字</button>
+        <button id="submitBtn" class="numpad-btn col-span-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-emerald-700">
+          こたえあわせ
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 共有QRコードモーダル（オフライン対応・URL表示/コピーボタンなし） -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl border-4 border-amber-300 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-amber-900">共有用 QRコード</h3>
+        <button id="qrCloseBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-600">✕</button>
+      </div>
+      <div id="qrCanvas" class="flex justify-center my-4 p-3 bg-white rounded-2xl border-2 border-slate-200"></div>
+      <p class="text-xs font-bold text-slate-500">オフラインでも表示できます</p>
+    </div>
+  </div>
+
+  <script>
+    // オフライン対応 QRコード生成（Byteモード / Version 1〜10 / ECC-L）
+    const OfflineQR = (() => {
+      const EXP = new Uint8Array(256);
+      const LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+      function polyMul(p, q) {
+        const out = new Array(p.length + q.length - 1).fill(0);
+        for (let i = 0; i < p.length; i++) {
+          for (let j = 0; j < q.length; j++) out[i + j] ^= gfMul(p[i], q[j]);
+        }
+        return out;
+      }
+
+      function rsGenerator(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) poly = polyMul(poly, [1, EXP[i]]);
+        return poly;
+      }
+
+      function rsEncode(data, ecLen) {
+        const gen = rsGenerator(ecLen);
+        const msg = data.concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = msg[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+          }
+        }
+        return msg.slice(data.length);
+      }
+
+      // [version, totalDataBytes, ecBytesPerBlock] (ECC-L, 1ブロック構成)
+      const SPECS = [
+        [1, 19, 7],
+        [2, 34, 10],
+        [3, 55, 15],
+        [4, 80, 20],
+        [5, 108, 26],
+        [6, 136, 18],
+        [7, 156, 20],
+        [8, 194, 24],
+        [9, 232, 30],
+        [10, 274, 18]
+      ];
+
+      const ALIGN = {
+        2: [6, 18],
+        3: [6, 22],
+        4: [6, 26],
+        5: [6, 30],
+        6: [6, 34],
+        7: [6, 22, 38],
+        8: [6, 24, 42],
+        9: [6, 26, 46],
+        10: [6, 28, 50]
+      };
+
+      function buildMatrix(text) {
+        const bytes = Array.from(new TextEncoder().encode(text));
+        const spec = SPECS.find(([, cap]) => bytes.length + 3 <= cap);
+        if (!spec) return null;
+
+        const [version, dataCap, ecLen] = spec;
+        const size = version * 4 + 17;
+        const grid = Array.from({ length: size }, () => new Array(size).fill(null));
+        const reserved = Array.from({ length: size }, () => new Array(size).fill(false));
+
+        const placeFinder = (r0, c0) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r, cc = c0 + c;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+              const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[rr][cc] = inBox && (onBorder || inCenter);
+              reserved[rr][cc] = true;
+            }
+          }
+        };
+
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        if (ALIGN[version]) {
+          const centers = ALIGN[version];
+          for (const r of centers) {
+            for (const c of centers) {
+              if (reserved[r][c]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const isDark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                  grid[r + dr][c + dc] = isDark;
+                  reserved[r + dr][c + dc] = true;
+                }
+              }
+            }
+          }
+        }
+
+        for (let i = 8; i < size - 8; i++) {
+          const bit = i % 2 === 0;
+          if (!reserved[6][i]) { grid[6][i] = bit; reserved[6][i] = true; }
+          if (!reserved[i][6]) { grid[i][6] = bit; reserved[i][6] = true; }
+        }
+
+        grid[size - 8][8] = true;
+        reserved[size - 8][8] = true;
+
+        // フォーマット情報領域を予約
+        for (let i = 0; i < 9; i++) {
+          reserved[8][i] = true;
+          reserved[i][8] = true;
+        }
+        for (let i = 0; i < 8; i++) {
+          reserved[8][size - 1 - i] = true;
+          reserved[size - 1 - i][8] = true;
+        }
+
+        // ビット列作成（Byteモード: 0100）
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, version < 10 ? 8 : 16);
+        for (const b of bytes) pushBits(b, 8);
+        const maxBits = dataCap * 8;
+        const termLen = Math.min(4, maxBits - bits.length);
+        for (let i = 0; i < termLen; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataBytes = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let v = 0;
+          for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          dataBytes.push(v);
+        }
+        const pads = [0xec, 0x11];
+        let pIdx = 0;
+        while (dataBytes.length < dataCap) {
+          dataBytes.push(pads[pIdx % 2]);
+          pIdx++;
+        }
+
+        const ecBytes = rsEncode(dataBytes, ecLen);
+        const codewords = dataBytes.concat(ecBytes);
+
+        // ジグザグ配置
+        let bitIdx = 0;
+        let dir = -1;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let row = dir === -1 ? size - 1 : 0; row >= 0 && row < size; row += dir) {
+            for (let c = 0; c < 2; c++) {
+              const cc = col - c;
+              if (reserved[row][cc]) continue;
+              const byteIdx = Math.floor(bitIdx / 8);
+              const shift = 7 - (bitIdx % 8);
+              const bit = byteIdx < codewords.length ? ((codewords[byteIdx] >> shift) & 1) === 1 : false;
+              grid[row][cc] = bit;
+              bitIdx++;
+            }
+          }
+          dir = -dir;
+        }
+
+        // マスク0: (r + c) % 2 === 0
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (!reserved[r][c] && (r + c) % 2 === 0) grid[r][c] = !grid[r][c];
+          }
+        }
+
+        // フォーマット情報 (ECC-L=01, Mask=0=000 -> BCH 0x77c4)
+        const fmtInfo = 0x77c4;
+        const fmtBits = [];
+        for (let i = 14; i >= 0; i--) fmtBits.push(((fmtInfo >> i) & 1) === 1);
+
+        const posA = [[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[7,8],[8,8],[8,7],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0]];
+        posA.forEach(([r, c], i) => { grid[r][c] = fmtBits[i]; });
+
+        const posB = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+        posB.forEach(([r, c], i) => { grid[r][c] = fmtBits[i]; });
+
+        return grid;
+      }
+
+      function renderToCanvas(container, text, boxSize = 180) {
+        container.innerHTML = '';
+        const grid = buildMatrix(text);
+        if (!grid) {
+          container.innerHTML = '<div class="text-xs font-bold text-rose-600 py-10">URLが長すぎてQR化できません</div>';
+          return;
+        }
+        const count = grid.length;
+        const quiet = 2;
+        const total = count + quiet * 2;
+        const scale = Math.max(2, Math.floor(boxSize / total));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = total * scale;
+        canvas.height = total * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#1E293B';
+
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (grid[r][c]) {
+              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+            }
+          }
+        }
+        container.appendChild(canvas);
+      }
+
+      return { renderToCanvas };
+    })();
+
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const fmt = (num) => Number(num.toFixed(4)).toString();
+    const gcd = (a, b) => {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    };
+
+    // 問題ジェネレーター
+    function generateBasicProblem() {
+      const type = pick([1, 2, 3]);
+      if (type === 1) {
+        const sub = pick([1, 2, 3]);
+        if (sub === 1) {
+          const speed = randInt(5, 12) * 10;
+          const time = randInt(3, 9);
+          const dist = speed * time;
+          return {
+            type: 'number',
+            tag: '練習1（速さ）',
+            before: `${time}分間で${dist}m歩く人の速さは分速`,
+            after: `mです。`,
+            answer: speed,
+            hint: '速さ ＝ 進んだ道のり ÷ かかった時間',
+            exp: `${dist} ÷ ${time} ＝ ${speed}（分速${speed}m）`
+          };
+        } else if (sub === 2) {
+          const speed = randInt(4, 9) * 10;
+          const time = randInt(2, 6);
+          const dist = speed * time;
+          return {
+            type: 'number',
+            tag: '練習1（速さ）',
+            before: `${time}時間で${dist}km走る自動車の速さは時速`,
+            after: `kmです。`,
+            answer: speed,
+            hint: '速さ ＝ 進んだ道のり ÷ かかった時間',
+            exp: `${dist} ÷ ${time} ＝ ${speed}（時速${speed}km）`
+          };
+        } else {
+          const p = pick([
+            { dist: 90, time: 12, ans: 7.5 },
+            { dist: 60, time: 8, ans: 7.5 },
+            { dist: 144, time: 12, ans: 12 },
+            { dist: 204, time: 17, ans: 12 }
+          ]);
+          return {
+            type: 'number',
+            tag: '練習1（速さ）',
+            before: `${p.dist}mを${p.time}秒で走る人は秒速`,
+            after: `mです。`,
+            answer: p.ans,
+            hint: '速さ ＝ 道のり ÷ 時間',
+            exp: `${p.dist} ÷ ${p.time} ＝ ${p.ans}（秒速${p.ans}m）`
+          };
+        }
+      } else if (type === 2) {
+        const sub = pick([1, 2, 3]);
+        if (sub === 1) {
+          const speed = randInt(5, 9) * 10;
+          const time = randInt(3, 6);
+          return {
+            type: 'number',
+            tag: '練習2（道のり）',
+            before: `時速${speed}kmの電車に乗ると${time}時間で`,
+            after: `km走ります。`,
+            answer: speed * time,
+            hint: '道のり ＝ 速さ × 時間',
+            exp: `${speed} × ${time} ＝ ${speed * time}km`
+          };
+        } else if (sub === 2) {
+          const speed = randInt(6, 15);
+          const time = randInt(12, 40);
+          return {
+            type: 'number',
+            tag: '練習2（道のり）',
+            before: `秒速${speed}mで${time}秒間走ると`,
+            after: `m進みます。`,
+            answer: speed * time,
+            hint: '道のり ＝ 速さ × 時間',
+            exp: `${speed} × ${time} ＝ ${speed * time}m`
+          };
+        } else {
+          const speed = randInt(5, 12);
+          const min = pick([2, 3, 4, 5, 6, 7]);
+          const sec = min * 60;
+          return {
+            type: 'number',
+            tag: '練習2（道のり・単位注意）',
+            before: `秒速${speed}mで${min}分間進むと`,
+            after: `m進みます。`,
+            answer: speed * sec,
+            hint: `${min}分を秒に直してからかけ算しよう！（1分＝60秒）`,
+            exp: `${min}分 ＝ ${sec}秒。${speed} × ${sec} ＝ ${speed * sec}m`
+          };
+        }
+      } else {
+        const sub = pick([1, 2, 3]);
+        if (sub === 1) {
+          const speed = pick([6, 8, 9, 10, 12, 15]);
+          const time = randInt(15, 45) * 2;
+          const dist = speed * time;
+          return {
+            type: 'number',
+            tag: '練習3（時間）',
+            before: `秒速${speed}mで走る人が${dist}m走るには`,
+            after: `秒間かかります。`,
+            answer: time,
+            hint: '時間 ＝ 道のり ÷ 速さ',
+            exp: `${dist} ÷ ${speed} ＝ ${time}秒`
+          };
+        } else if (sub === 2) {
+          const speed = pick([40, 50, 60, 80, 100]);
+          const time = randInt(3, 8);
+          const dist = speed * time;
+          return {
+            type: 'number',
+            tag: '練習3（時間）',
+            before: `${dist}kmを`,
+            after: `時間で走る車は時速${speed}kmの車です。`,
+            answer: time,
+            hint: '時間 ＝ 道のり ÷ 速さ',
+            exp: `${dist} ÷ ${speed} ＝ ${time}時間`
+          };
+        } else {
+          const speed = pick([4, 5, 6, 7, 8]);
+          const min = pick([2, 3, 4, 5]);
+          const dist = speed * min * 60;
+          return {
+            type: 'number',
+            tag: '練習3（時間・単位注意）',
+            before: `秒速${speed}mで走る人は${dist}mを`,
+            after: `分間で走ります。`,
+            answer: min,
+            hint: '秒を求めてから60でわって分にしよう！',
+            exp: `${dist} ÷ ${speed} ＝ ${min * 60}秒。${min * 60} ÷ 60 ＝ ${min}分間`
+          };
+        }
+      }
+    }
+
+    function generateConvertProblem() {
+      const type = pick([4, 5]);
+      if (type === 4) {
+        const sub = pick([1, 2, 3, 4]);
+        if (sub === 1) {
+          const v = pick([15, 20, 25, 30, 40, 8.5, 12.5]);
+          return {
+            type: 'number',
+            tag: '練習4（秒速→分速）',
+            before: `秒速${v}m は 分速`,
+            after: `mです。`,
+            answer: fmt(v * 60),
+            hint: '秒速 × 60 ＝ 分速',
+            exp: `${v} × 60 ＝ ${fmt(v * 60)}`
+          };
+        } else if (sub === 2) {
+          const v = pick([25, 50, 75, 100, 120, 2.5]);
+          return {
+            type: 'number',
+            tag: '練習4（秒速m→分速km）',
+            before: `秒速${v}m は 分速`,
+            after: `kmです。`,
+            answer: fmt((v * 60) / 1000),
+            hint: '×60で分速mにしてから、÷1000でkmに直そう！',
+            exp: `${v} × 60 ÷ 1000 ＝ ${fmt((v * 60) / 1000)}`
+          };
+        } else if (sub === 3) {
+          const v = pick([40, 50, 60, 80, 120, 32.5]);
+          return {
+            type: 'number',
+            tag: '練習4（分速m→時速km）',
+            before: `分速${v}m は 時速`,
+            after: `kmです。`,
+            answer: fmt((v * 60) / 1000),
+            hint: '×60 ÷ 1000 で時速kmに直そう！',
+            exp: `${v} × 60 ÷ 1000 ＝ ${fmt((v * 60) / 1000)}`
+          };
+        } else {
+          const v = pick([2.5, 5, 7.5, 10, 12.5, 15]);
+          return {
+            type: 'number',
+            tag: '練習4（秒速m→時速km）',
+            before: `秒速${v}m は 時速`,
+            after: `kmです。`,
+            answer: fmt((v * 3600) / 1000),
+            hint: '×60×60÷1000 で時速kmに直そう！',
+            exp: `${v} × 60 × 60 ÷ 1000 ＝ ${fmt((v * 3600) / 1000)}`
+          };
+        }
+      } else {
+        const sub = pick([1, 2, 3]);
+        if (sub === 1) {
+          const v = pick([90, 150, 210, 3720]);
+          return {
+            type: 'number',
+            tag: '練習5（時速→分速）',
+            before: `時速${v}m は 分速`,
+            after: `mです。`,
+            answer: fmt(v / 60),
+            hint: '時速 ÷ 60 ＝ 分速',
+            exp: `${v} ÷ 60 ＝ ${fmt(v / 60)}`
+          };
+        } else if (sub === 2) {
+          const v = pick([48, 60, 72, 90, 108, 120]);
+          return {
+            type: 'number',
+            tag: '練習5（時速km→分速m）',
+            before: `時速${v}km は 分速`,
+            after: `mです。`,
+            answer: fmt((v * 1000) / 60),
+            hint: '×1000 ÷ 60 で分速mに直そう！',
+            exp: `${v} × 1000 ÷ 60 ＝ ${fmt((v * 1000) / 60)}`
+          };
+        } else {
+          const v = pick([36, 54, 72, 90, 108, 396]);
+          return {
+            type: 'number',
+            tag: '練習5（時速km→秒速m）',
+            before: `時速${v}km は 秒速`,
+            after: `mです。`,
+            answer: fmt((v * 1000) / 3600),
+            hint: '×1000 ÷ 60 ÷ 60 で秒速mに直そう！',
+            exp: `${v} × 1000 ÷ 60 ÷ 60 ＝ ${fmt((v * 1000) / 3600)}`
+          };
+        }
+      }
+    }
+
+    function generateAppliedProblem() {
+      if (Math.random() < 0.35) {
+        const fracProblems = [
+          {
+            type: 'fraction',
+            tag: '練習7（応用・分数）',
+            before: '200mを時速2と2/3kmで進むと',
+            after: '時間かかります。',
+            num: 3,
+            den: 40,
+            hint: '200m＝1/5km。1/5 ÷ 8/3 ＝ 1/5 × 3/8 ＝ 3/40 時間！',
+            exp: '0.2 ÷ (8/3) ＝ 3/40 時間'
+          },
+          {
+            type: 'fraction',
+            tag: '練習7（応用・分数）',
+            before: '900mを時速3.6kmで進むと',
+            after: '時間かかります。',
+            num: 1,
+            den: 4,
+            hint: '900m＝0.9km。0.9 ÷ 3.6 ＝ 1/4 時間！',
+            exp: '0.9 ÷ 3.6 ＝ 1/4 時間'
+          },
+          {
+            type: 'fraction',
+            tag: '練習7（応用・分数）',
+            before: '400mを分速1.5kmで進むと',
+            after: '分かかります。',
+            num: 4,
+            den: 15,
+            hint: '400m＝0.4km。0.4 ÷ 1.5 ＝ 4/15 分！',
+            exp: '0.4 ÷ 1.5 ＝ 4/15 分'
+          },
+          {
+            type: 'fraction',
+            tag: '練習7（応用・分数）',
+            before: '150mを分速1kmで進むと',
+            after: '分かかります。',
+            num: 3,
+            den: 20,
+            hint: '150m＝0.15km。約分して 3/20 分！',
+            exp: '150/1000 ＝ 3/20 分'
+          }
+        ];
+        return pick(fracProblems);
+      }
+
+      const type = pick([6, 7]);
+      if (type === 6) {
+        const min = pick([2, 3, 4, 5]);
+        const minSpeed = pick([300, 400, 500, 600, 700, 800]);
+        const dist = minSpeed * min;
+        const ans = (minSpeed * 60) / 1000;
+        return {
+          type: 'number',
+          tag: '練習6（応用・時速）',
+          before: `${dist}mを${min}分間で走る人は時速`,
+          after: `kmです。`,
+          answer: fmt(ans),
+          hint: '分速mを求めてから ×60 ÷ 1000 で時速kmに直そう！',
+          exp: `${dist} ÷ ${min} ＝ 分速${minSpeed}m。${minSpeed} × 60 ÷ 1000 ＝ 時速${fmt(ans)}km`
+        };
+      } else {
+        const speed = pick([6, 8, 10, 12]);
+        const min = randInt(1, 2);
+        const sec = pick([6, 10, 15, 20, 30]);
+        const totalSec = min * 60 + sec;
+        return {
+          type: 'number',
+          tag: '練習7（○分△秒）',
+          before: `秒速${speed}mの鳥は${min}分${sec}秒で`,
+          after: `m進みます。`,
+          answer: speed * totalSec,
+          hint: `${min}分${sec}秒をすべて「秒」に直そう！`,
+          exp: `${min}分${sec}秒 ＝ ${totalSec}秒。${speed} × ${totalSec} ＝ ${speed * totalSec}m`
+        };
+      }
+    }
+
+    // 状態管理
+    const MAX_Q = 10;
+    let currentMode = 'basic';
+    let currentQ = null;
+    let userInput = '';
+    let fracInput = { num: '', den: '' };
+    let activeField = 'num';
+    let qIndex = 1;
+    let score = 0;
+    let streak = 0;
+    let isAnswered = false;
+
+    const el = {
+      qCount: document.getElementById('qCount'),
+      scoreCount: document.getElementById('scoreCount'),
+      streakCount: document.getElementById('streakCount'),
+      problemTag: document.getElementById('problemTag'),
+      questionText: document.getElementById('questionText'),
+      hintBtn: document.getElementById('hintBtn'),
+      hintBox: document.getElementById('hintBox'),
+      feedbackBox: document.getElementById('feedbackBox'),
+      feedbackTitle: document.getElementById('feedbackTitle'),
+      feedbackExp: document.getElementById('feedbackExp'),
+      submitBtn: document.getElementById('submitBtn'),
+      switchBtn: document.getElementById('switchBtn'),
+      dotBtn: document.getElementById('dotBtn'),
+      quizCard: document.getElementById('quizCard'),
+      resultCard: document.getElementById('resultCard'),
+      numpadArea: document.getElementById('numpadArea'),
+      finalScore: document.getElementById('finalScore'),
+      resultModeLabel: document.getElementById('resultModeLabel'),
+      resultEmoji: document.getElementById('resultEmoji'),
+      restartBtn: document.getElementById('restartBtn')
+    };
+
+    function getModeName(mode) {
+      if (mode === 'basic') return '基本練習（練習1〜3）';
+      if (mode === 'convert') return '単位変換（練習4〜5）';
+      return '応用練習（練習6〜7）';
+    }
+
+    function selectFractionField(field) {
+      if (isAnswered || currentQ?.type !== 'fraction') return;
+      activeField = field;
+      const numEl = document.getElementById('input-num');
+      const denEl = document.getElementById('input-den');
+      if (!numEl || !denEl) return;
+      numEl.classList.toggle('active', field === 'num');
+      denEl.classList.toggle('active', field === 'den');
+    }
+
+    function renderAnswerDisplay(status = '') {
+      if (currentQ.type === 'fraction') {
+        const numEl = document.getElementById('input-num');
+        const denEl = document.getElementById('input-den');
+        if (!numEl || !denEl) return;
+        numEl.textContent = fracInput.num;
+        denEl.textContent = fracInput.den;
+        numEl.className = `fraction-input ${activeField === 'num' && !status ? 'active' : ''} ${status}`;
+        denEl.className = `fraction-input ${activeField === 'den' && !status ? 'active' : ''} ${status}`;
+      } else {
+        const box = document.getElementById('answerBlank');
+        if (!box) return;
+        box.textContent = userInput || '？';
+        box.className = 'blank-box' + (status ? ` ${status}` : '');
+      }
+    }
+
+    function loadQuestion() {
+      isAnswered = false;
+      userInput = '';
+      fracInput = { num: '', den: '' };
+      activeField = 'num';
+      el.hintBox.classList.add('hidden');
+      el.feedbackBox.classList.add('hidden');
+      el.submitBtn.textContent = 'こたえあわせ';
+      el.submitBtn.className = 'numpad-btn col-span-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-emerald-700';
+
+      if (currentMode === 'basic') currentQ = generateBasicProblem();
+      else if (currentMode === 'convert') currentQ = generateConvertProblem();
+      else currentQ = generateAppliedProblem();
+
+      const isFrac = currentQ.type === 'fraction';
+      el.switchBtn.disabled = !isFrac;
+      el.dotBtn.disabled = isFrac;
+
+      el.qCount.textContent = qIndex;
+      el.problemTag.textContent = currentQ.tag;
+      el.hintBox.textContent = `💡 ヒント：${currentQ.hint}`;
+
+      if (isFrac) {
+        el.questionText.innerHTML = `
+          <span>${currentQ.before}</span>
+          <span class="fraction-display">
+            <span id="input-num" class="fraction-input active" onclick="selectFractionField('num')"></span>
+            <span class="fraction-line"></span>
+            <span id="input-den" class="fraction-input" onclick="selectFractionField('den')"></span>
+          </span>
+          <span>${currentQ.after}</span>
+        `;
+      } else {
+        el.questionText.innerHTML = `
+          <span>${currentQ.before}</span>
+          <span id="answerBlank" class="blank-box">？</span>
+          <span>${currentQ.after}</span>
+        `;
+      }
+    }
+
+    function showNotice(title, exp, tone = 'amber') {
+      const map = {
+        amber: 'border-amber-300 bg-amber-50 text-amber-900',
+        emerald: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+        rose: 'border-rose-300 bg-rose-50 text-rose-900'
+      };
+      el.feedbackBox.className = `mt-4 p-3.5 rounded-2xl border-2 animate-pop ${map[tone]}`;
+      el.feedbackTitle.innerHTML = title;
+      el.feedbackExp.textContent = exp;
+      el.feedbackBox.classList.remove('hidden');
+    }
+
+    function checkAnswer() {
+      if (isAnswered) {
+        if (qIndex >= MAX_Q) showResult();
+        else {
+          qIndex++;
+          loadQuestion();
+        }
+        return;
+      }
+
+      if (currentQ.type === 'fraction') {
+        const uNum = parseInt(fracInput.num, 10);
+        const uDen = parseInt(fracInput.den, 10);
+        if (Number.isNaN(uNum) || Number.isNaN(uDen) || uDen === 0) {
+          showNotice('⚠️ 分子と分母を入力してね！', '「切替」ボタンで分子と分母を切り替えられます。', 'amber');
+          return;
+        }
+
+        const g = gcd(uNum, uDen);
+        const rNum = uNum / g;
+        const rDen = uDen / g;
+
+        if (uNum === currentQ.num && uDen === currentQ.den) {
+          isAnswered = true;
+          score++;
+          streak++;
+          renderAnswerDisplay('correct');
+          showNotice('⭕ 正解！すごい！！', `【考え方】 ${currentQ.exp}`, 'emerald');
+        } else if (rNum === currentQ.num && rDen === currentQ.den) {
+          renderAnswerDisplay('wrong');
+          showNotice('✨ おしい！約分しよう！', `値は合っているよ。これ以上われない分数（${currentQ.num}/${currentQ.den}）に直そう。`, 'amber');
+          return;
+        } else {
+          isAnswered = true;
+          streak = 0;
+          renderAnswerDisplay('wrong');
+          showNotice(`❌ おしい！正解は ${currentQ.num}/${currentQ.den}`, `【考え方】 ${currentQ.exp}`, 'rose');
+        }
+      } else {
+        if (!userInput || userInput === '.') {
+          showNotice('⚠️ 数字を入力してね！', '下のテンキーから答えを入力してから「こたえあわせ」を押そう。', 'amber');
+          return;
+        }
+        const isCorrect = Math.abs(parseFloat(userInput) - parseFloat(currentQ.answer)) < 0.001;
+        isAnswered = true;
+        if (isCorrect) {
+          score++;
+          streak++;
+          renderAnswerDisplay('correct');
+          showNotice('⭕ 正解！すごい！！', `【考え方】 ${currentQ.exp}`, 'emerald');
+        } else {
+          streak = 0;
+          renderAnswerDisplay('wrong');
+          showNotice(`❌ おしい！正解は「${currentQ.answer}」`, `【考え方】 ${currentQ.exp}`, 'rose');
+        }
+      }
+
+      el.scoreCount.textContent = score;
+      el.streakCount.textContent = streak;
+      el.submitBtn.textContent = qIndex >= MAX_Q ? '結果をみる ▶' : 'つぎの問題へ ▶';
+      el.submitBtn.className = 'numpad-btn col-span-2 bg-amber-500 hover:bg-amber-600 text-white text-xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-amber-700';
+    }
+
+    function showResult() {
+      el.quizCard.classList.add('hidden');
+      el.numpadArea.classList.add('hidden');
+      el.resultCard.classList.remove('hidden');
+      el.finalScore.textContent = score;
+      el.resultModeLabel.textContent = getModeName(currentMode);
+      el.resultEmoji.textContent = score === 10 ? '🏆' : score >= 7 ? '🎉' : '💪';
+    }
+
+    function resetSession(mode = currentMode) {
+      currentMode = mode;
+      qIndex = 1;
+      score = 0;
+      streak = 0;
+      el.scoreCount.textContent = '0';
+      el.streakCount.textContent = '0';
+      el.quizCard.classList.remove('hidden');
+      el.numpadArea.classList.remove('hidden');
+      el.resultCard.classList.add('hidden');
+
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.className = btn.dataset.mode === currentMode
+          ? 'mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition bg-amber-500 text-white shadow'
+          : 'mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition text-amber-900 hover:bg-amber-200/70';
+      });
+      loadQuestion();
+    }
+
+    function handleKeyInput(key) {
+      if (isAnswered) return;
+
+      if (key === 'SWITCH') {
+        if (currentQ.type === 'fraction') {
+          selectFractionField(activeField === 'num' ? 'den' : 'num');
+        }
+        return;
+      }
+
+      if (currentQ.type === 'fraction') {
+        const cur = fracInput[activeField];
+        if (key === 'C') fracInput[activeField] = '';
+        else if (key === 'BS') fracInput[activeField] = cur.slice(0, -1);
+        else if (/^[0-9]$/.test(key) && cur.length < 4) {
+          fracInput[activeField] = cur === '0' ? key : cur + key;
+        }
+        renderAnswerDisplay();
+        return;
+      }
+
+      if (key === 'C') userInput = '';
+      else if (key === 'BS') userInput = userInput.slice(0, -1);
+      else if (key === '.') {
+        if (!userInput.includes('.')) userInput = userInput === '' ? '0.' : userInput + '.';
+      } else if (/^[0-9]$/.test(key) && userInput.length < 8) {
+        userInput = userInput === '0' ? key : userInput + key;
+      }
+      renderAnswerDisplay();
+    }
+
+    // イベント登録
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => resetSession(btn.dataset.mode));
+    });
+    document.querySelectorAll('[data-key]').forEach(btn => {
+      btn.addEventListener('click', () => handleKeyInput(btn.dataset.key));
+    });
+
+    el.submitBtn.addEventListener('click', checkAnswer);
+    el.hintBtn.addEventListener('click', () => el.hintBox.classList.toggle('hidden'));
+    el.restartBtn.addEventListener('click', () => resetSession());
+
+    window.addEventListener('keydown', (e) => {
+      if (!el.resultCard.classList.contains('hidden')) return;
+      if (e.key >= '0' && e.key <= '9') handleKeyInput(e.key);
+      else if (e.key === '.') handleKeyInput('.');
+      else if (e.key === '/' || e.key === 'Tab') {
+        if (currentQ?.type === 'fraction') {
+          e.preventDefault();
+          handleKeyInput('SWITCH');
+        }
+      } else if (e.key === 'Backspace') handleKeyInput('BS');
+      else if (e.key === 'Escape') handleKeyInput('C');
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        checkAnswer();
+      }
+    });
+
+    // 共有QRコードモーダル（オフライン描画）
+    const qrModal = document.getElementById('qrModal');
+    const qrCanvas = document.getElementById('qrCanvas');
+    let qrGenerated = false;
+
+    document.getElementById('qrOpenBtn').addEventListener('click', () => {
+      if (!qrGenerated) {
+        OfflineQR.renderToCanvas(qrCanvas, window.location.href, 180);
+        qrGenerated = true;
+      }
+      qrModal.classList.remove('hidden');
+    });
+
+    document.getElementById('qrCloseBtn').addEventListener('click', () => qrModal.classList.add('hidden'));
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) qrModal.classList.add('hidden');
+    });
+
+    loadQuestion();
+  </script>
+</body>
+</html>
