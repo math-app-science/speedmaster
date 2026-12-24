@@ -127,6 +127,21 @@
       margin-right: 0.06em;
     }
 
+    .diagram-box {
+      margin-top: 0.65rem;
+      padding: 0.6rem;
+      border-radius: 0.9rem;
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      overflow-x: auto;
+    }
+    .diagram-box svg {
+      display: block;
+      width: 100%;
+      min-width: 300px;
+      height: auto;
+    }
+
     .numpad-btn {
       transition: transform 0.08s ease, background-color 0.1s ease;
       user-select: none;
@@ -167,16 +182,25 @@
   <!-- メインコンテンツ -->
   <main class="flex-1 max-w-xl w-full mx-auto px-3 sm:px-4 py-4 flex flex-col gap-3">
 
-    <!-- コース切り替えタブ -->
-    <div class="grid grid-cols-3 gap-2 bg-amber-100/80 p-1.5 rounded-2xl border-2 border-amber-200">
-      <button data-mode="basic" class="mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition bg-amber-500 text-white shadow">
-        基本練習<br><span class="text-[10px] font-bold opacity-90">練習1〜3</span>
+    <!-- コース切り替えタブ（6コース） -->
+    <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 bg-amber-100/80 p-1.5 rounded-2xl border-2 border-amber-200">
+      <button data-mode="lv1" class="mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition bg-amber-500 text-white shadow leading-tight">
+        基本練習<br><span class="text-[11px] font-extrabold opacity-95">Lv.1</span>
       </button>
-      <button data-mode="convert" class="mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition text-amber-900 hover:bg-amber-200/70">
-        単位変換<br><span class="text-[10px] font-bold opacity-80">練習4〜5</span>
+      <button data-mode="lv2" class="mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-amber-900 hover:bg-amber-200/70 leading-tight">
+        基本練習<br><span class="text-[11px] font-extrabold opacity-85">Lv.2</span>
       </button>
-      <button data-mode="applied" class="mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition text-amber-900 hover:bg-amber-200/70">
-        応用練習<br><span class="text-[10px] font-bold opacity-80">練習6〜7</span>
+      <button data-mode="lv3" class="mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-amber-900 hover:bg-amber-200/70 leading-tight">
+        単位変換<br><span class="text-[11px] font-extrabold opacity-85">Lv.3</span>
+      </button>
+      <button data-mode="lv4" class="mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-amber-900 hover:bg-amber-200/70 leading-tight">
+        応用練習<br><span class="text-[11px] font-extrabold opacity-85">Lv.4</span>
+      </button>
+      <button data-mode="lv5" class="mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-amber-900 hover:bg-amber-200/70 leading-tight">
+        旅人算<br><span class="text-[11px] font-extrabold opacity-85">Lv.5</span>
+      </button>
+      <button data-mode="lv6" class="mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-amber-900 hover:bg-amber-200/70 leading-tight">
+        旅人算<br><span class="text-[11px] font-extrabold opacity-85">Lv.6</span>
       </button>
     </div>
 
@@ -196,7 +220,7 @@
     <section id="quizCard" class="bg-white rounded-3xl p-5 sm:p-6 border-4 border-amber-200 shadow-sm flex flex-col justify-between min-h-[210px]">
       <div>
         <div class="flex items-center justify-between mb-3">
-          <span id="problemTag" class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded-lg">練習1</span>
+          <span id="problemTag" class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded-lg">基本練習Lv.1</span>
           <button id="hintBtn" class="text-xs font-bold text-sky-600 hover:text-sky-700 underline decoration-dotted underline-offset-4">
             💡 ヒントを見る
           </button>
@@ -211,6 +235,7 @@
       <div id="feedbackBox" class="hidden mt-4 p-3.5 rounded-2xl border-2 animate-pop">
         <div class="flex flex-wrap items-center gap-1.5 font-extrabold text-base mb-1.5" id="feedbackTitle"></div>
         <div class="text-xs sm:text-sm font-bold leading-loose" id="feedbackExp"></div>
+        <div id="diagramArea" class="hidden diagram-box"></div>
       </div>
     </section>
 
@@ -273,6 +298,8 @@
   </div>
 
   <script>
+    const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
     // 分数表記（"3/40" や "2と2/3"）をきれいな縦分数HTMLに変換
     function fracHTML(num, den) {
       return `<span class="inline-frac"><span class="f-num">${num}</span><span class="f-den">${den}</span></span>`;
@@ -283,6 +310,72 @@
       return String(text)
         .replace(/(\d+)と(\d+)\/(\d+)/g, (_, w, n, d) => `<span class="inline-mixed"><span class="f-whole">${w}</span>${fracHTML(n, d)}</span>`)
         .replace(/(\d+)\/(\d+)/g, (_, n, d) => fracHTML(n, d));
+    }
+
+    // 旅人算用 SVG 線分図ジェネレーター
+    function buildTravelerDiagramSVG(d) {
+      const W = 520;
+      const H = d.kind === 'chase' ? 148 : 132;
+      const padL = 32;
+      const padR = 32;
+      const span = W - padL - padR;
+
+      if (d.kind === 'meet') {
+        const ratio = Math.min(0.75, Math.max(0.25, d.vA / (d.vA + d.vB)));
+        const meetX = padL + span * ratio;
+        return `
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="出会い算の線分図">
+            <text x="${padL}" y="20" font-size="12" font-weight="800" fill="#1E293B">A地点</text>
+            <text x="${W - padR}" y="20" text-anchor="end" font-size="12" font-weight="800" fill="#1E293B">B地点</text>
+
+            <line x1="${padL}" y1="36" x2="${W - padR}" y2="36" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+            <line x1="${padL}" y1="28" x2="${padL}" y2="44" stroke="#334155" stroke-width="3"/>
+            <line x1="${W - padR}" y1="28" x2="${W - padR}" y2="44" stroke="#334155" stroke-width="3"/>
+            <text x="${W / 2}" y="56" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">道のり：${esc(d.totalLabel)}</text>
+
+            <!-- Aの矢印 -->
+            <line x1="${padL + 4}" y1="84" x2="${meetX - 4}" y2="84" stroke="#2563EB" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="${meetX - 2},84 ${meetX - 12},78 ${meetX - 12},90" fill="#2563EB"/>
+            <text x="${(padL + meetX) / 2}" y="75" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">${esc(d.nameA)} ${esc(d.speedA)}</text>
+
+            <!-- Bの矢印 -->
+            <line x1="${W - padR - 4}" y1="84" x2="${meetX + 4}" y2="84" stroke="#EA580C" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="${meetX + 2},84 ${meetX + 12},78 ${meetX + 12},90" fill="#EA580C"/>
+            <text x="${(meetX + W - padR) / 2}" y="75" text-anchor="middle" font-size="12" font-weight="800" fill="#C2410C">${esc(d.nameB)} ${esc(d.speedB)}</text>
+
+            <!-- 出会い点 -->
+            <circle cx="${meetX}" cy="84" r="6" fill="#059669"/>
+            <text x="${meetX}" y="114" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">出会う（和＝${esc(d.sumSpeed)}）</text>
+          </svg>
+        `;
+      }
+
+      // 追いつき算（headStart: 先発のリード割合 0.15〜0.45）
+      const leadW = span * (d.headRatio || 0.28);
+      const startB = padL + leadW;
+      const catchX = padL + span * 0.88;
+      return `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="追いつき算の線分図">
+          <text x="${padL}" y="20" font-size="12" font-weight="800" fill="#1E293B">出発点</text>
+
+          <!-- 先発Bのリード -->
+          <line x1="${padL}" y1="42" x2="${startB}" y2="42" stroke="#F59E0B" stroke-width="6" stroke-dasharray="6 4"/>
+          <text x="${(padL + startB) / 2}" y="33" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">先発差 ${esc(d.leadLabel)}</text>
+
+          <!-- Bの走行 -->
+          <line x1="${startB}" y1="42" x2="${catchX}" y2="42" stroke="#EA580C" stroke-width="4"/>
+          <polygon points="${catchX},42 ${catchX - 10},37 ${catchX - 10},47" fill="#EA580C"/>
+          <text x="${(startB + catchX) / 2}" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#C2410C">${esc(d.nameB)} ${esc(d.speedB)}</text>
+
+          <!-- Aの追いかけ -->
+          <line x1="${padL}" y1="94" x2="${catchX}" y2="94" stroke="#2563EB" stroke-width="5"/>
+          <polygon points="${catchX},94 ${catchX - 10},89 ${catchX - 10},99" fill="#2563EB"/>
+          <text x="${(padL + catchX) / 2}" y="112" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">${esc(d.nameA)} ${esc(d.speedA)}</text>
+
+          <circle cx="${catchX}" cy="68" r="6" fill="#059669"/>
+          <text x="${catchX}" y="136" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">追いつく（差＝${esc(d.diffSpeed)}）</text>
+        </svg>
+      `;
     }
 
     // オフライン対応 QRコード生成（Byteモード / Version 1〜10 / ECC-L）
@@ -327,28 +420,12 @@
       }
 
       const SPECS = [
-        [1, 19, 7],
-        [2, 34, 10],
-        [3, 55, 15],
-        [4, 80, 20],
-        [5, 108, 26],
-        [6, 136, 18],
-        [7, 156, 20],
-        [8, 194, 24],
-        [9, 232, 30],
-        [10, 274, 18]
+        [1, 19, 7], [2, 34, 10], [3, 55, 15], [4, 80, 20], [5, 108, 26],
+        [6, 136, 18], [7, 156, 20], [8, 194, 24], [9, 232, 30], [10, 274, 18]
       ];
-
       const ALIGN = {
-        2: [6, 18],
-        3: [6, 22],
-        4: [6, 26],
-        5: [6, 30],
-        6: [6, 34],
-        7: [6, 22, 38],
-        8: [6, 24, 42],
-        9: [6, 26, 46],
-        10: [6, 28, 50]
+        2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34],
+        7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50]
       };
 
       function buildMatrix(text) {
@@ -374,7 +451,6 @@
             }
           }
         };
-
         placeFinder(0, 0);
         placeFinder(0, size - 7);
         placeFinder(size - 7, 0);
@@ -386,37 +462,26 @@
               if (reserved[r][c]) continue;
               for (let dr = -2; dr <= 2; dr++) {
                 for (let dc = -2; dc <= 2; dc++) {
-                  const isDark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
-                  grid[r + dr][c + dc] = isDark;
+                  grid[r + dr][c + dc] = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
                   reserved[r + dr][c + dc] = true;
                 }
               }
             }
           }
         }
-
         for (let i = 8; i < size - 8; i++) {
           const bit = i % 2 === 0;
           if (!reserved[6][i]) { grid[6][i] = bit; reserved[6][i] = true; }
           if (!reserved[i][6]) { grid[i][6] = bit; reserved[i][6] = true; }
         }
-
         grid[size - 8][8] = true;
         reserved[size - 8][8] = true;
 
-        for (let i = 0; i < 9; i++) {
-          reserved[8][i] = true;
-          reserved[i][8] = true;
-        }
-        for (let i = 0; i < 8; i++) {
-          reserved[8][size - 1 - i] = true;
-          reserved[size - 1 - i][8] = true;
-        }
+        for (let i = 0; i < 9; i++) { reserved[8][i] = true; reserved[i][8] = true; }
+        for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
 
         const bits = [];
-        const pushBits = (val, len) => {
-          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
-        };
+        const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
         pushBits(0b0100, 4);
         pushBits(bytes.length, version < 10 ? 8 : 16);
         for (const b of bytes) pushBits(b, 8);
@@ -433,16 +498,12 @@
         }
         const pads = [0xec, 0x11];
         let pIdx = 0;
-        while (dataBytes.length < dataCap) {
-          dataBytes.push(pads[pIdx % 2]);
-          pIdx++;
-        }
+        while (dataBytes.length < dataCap) { dataBytes.push(pads[pIdx % 2]); pIdx++; }
 
         const ecBytes = rsEncode(dataBytes, ecLen);
         const codewords = dataBytes.concat(ecBytes);
 
-        let bitIdx = 0;
-        let dir = -1;
+        let bitIdx = 0, dir = -1;
         for (let col = size - 1; col > 0; col -= 2) {
           if (col === 6) col--;
           for (let row = dir === -1 ? size - 1 : 0; row >= 0 && row < size; row += dir) {
@@ -451,8 +512,7 @@
               if (reserved[row][cc]) continue;
               const byteIdx = Math.floor(bitIdx / 8);
               const shift = 7 - (bitIdx % 8);
-              const bit = byteIdx < codewords.length ? ((codewords[byteIdx] >> shift) & 1) === 1 : false;
-              grid[row][cc] = bit;
+              grid[row][cc] = byteIdx < codewords.length ? ((codewords[byteIdx] >> shift) & 1) === 1 : false;
               bitIdx++;
             }
           }
@@ -468,13 +528,10 @@
         const fmtInfo = 0x77c4;
         const fmtBits = [];
         for (let i = 14; i >= 0; i--) fmtBits.push(((fmtInfo >> i) & 1) === 1);
-
         const posA = [[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[7,8],[8,8],[8,7],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0]];
         posA.forEach(([r, c], i) => { grid[r][c] = fmtBits[i]; });
-
         const posB = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
         posB.forEach(([r, c], i) => { grid[r][c] = fmtBits[i]; });
-
         return grid;
       }
 
@@ -485,11 +542,8 @@
           container.innerHTML = '<div class="text-xs font-bold text-rose-600 py-10">URLが長すぎてQR化できません</div>';
           return;
         }
-        const count = grid.length;
-        const quiet = 2;
-        const total = count + quiet * 2;
+        const count = grid.length, quiet = 2, total = count + quiet * 2;
         const scale = Math.max(2, Math.floor(boxSize / total));
-
         const canvas = document.createElement('canvas');
         canvas.width = total * scale;
         canvas.height = total * scale;
@@ -497,17 +551,13 @@
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = '#1E293B';
-
         for (let r = 0; r < count; r++) {
           for (let c = 0; c < count; c++) {
-            if (grid[r][c]) {
-              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
-            }
+            if (grid[r][c]) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
           }
         }
         container.appendChild(canvas);
       }
-
       return { renderToCanvas };
     })();
 
@@ -515,327 +565,348 @@
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const fmt = (num) => Number(num.toFixed(4)).toString();
     const gcd = (a, b) => {
-      a = Math.abs(a);
-      b = Math.abs(b);
-      while (b !== 0) {
-        const t = b;
-        b = a % b;
-        a = t;
-      }
+      a = Math.abs(a); b = Math.abs(b);
+      while (b !== 0) { const t = b; b = a % b; a = t; }
       return a || 1;
     };
 
-    // 問題ジェネレーター
-    function generateBasicProblem() {
-      const type = pick([1, 2, 3]);
+    // Lv.1〜Lv.4 ジェネレーター
+    function generateLv1Problem() {
+      const type = pick([1, 2, 3, 4, 5, 6]);
       if (type === 1) {
-        const sub = pick([1, 2, 3]);
-        if (sub === 1) {
-          const speed = randInt(5, 12) * 10;
-          const time = randInt(3, 9);
-          const dist = speed * time;
-          return {
-            type: 'number',
-            tag: '練習1（速さ）',
-            before: `${time}分間で${dist}m歩く人の速さは分速`,
-            after: `mです。`,
-            answer: speed,
-            hint: '速さ ＝ 進んだ道のり ÷ かかった時間',
-            exp: `${dist} ÷ ${time} ＝ ${speed}（分速${speed}m）`
-          };
-        } else if (sub === 2) {
-          const speed = randInt(4, 9) * 10;
-          const time = randInt(2, 6);
-          const dist = speed * time;
-          return {
-            type: 'number',
-            tag: '練習1（速さ）',
-            before: `${time}時間で${dist}km走る自動車の速さは時速`,
-            after: `kmです。`,
-            answer: speed,
-            hint: '速さ ＝ 進んだ道のり ÷ かかった時間',
-            exp: `${dist} ÷ ${time} ＝ ${speed}（時速${speed}km）`
-          };
-        } else {
-          const p = pick([
-            { dist: 90, time: 12, ans: 7.5 },
-            { dist: 60, time: 8, ans: 7.5 },
-            { dist: 144, time: 12, ans: 12 },
-            { dist: 204, time: 17, ans: 12 }
-          ]);
-          return {
-            type: 'number',
-            tag: '練習1（速さ）',
-            before: `${p.dist}mを${p.time}秒で走る人は秒速`,
-            after: `mです。`,
-            answer: p.ans,
-            hint: '速さ ＝ 道のり ÷ 時間',
-            exp: `${p.dist} ÷ ${p.time} ＝ ${p.ans}（秒速${p.ans}m）`
-          };
-        }
-      } else if (type === 2) {
-        const sub = pick([1, 2, 3]);
-        if (sub === 1) {
-          const speed = randInt(5, 9) * 10;
-          const time = randInt(3, 6);
-          return {
-            type: 'number',
-            tag: '練習2（道のり）',
-            before: `時速${speed}kmの電車に乗ると${time}時間で`,
-            after: `km走ります。`,
-            answer: speed * time,
-            hint: '道のり ＝ 速さ × 時間',
-            exp: `${speed} × ${time} ＝ ${speed * time}km`
-          };
-        } else if (sub === 2) {
-          const speed = randInt(6, 15);
-          const time = randInt(12, 40);
-          return {
-            type: 'number',
-            tag: '練習2（道のり）',
-            before: `秒速${speed}mで${time}秒間走ると`,
-            after: `m進みます。`,
-            answer: speed * time,
-            hint: '道のり ＝ 速さ × 時間',
-            exp: `${speed} × ${time} ＝ ${speed * time}m`
-          };
-        } else {
-          const speed = randInt(5, 12);
-          const min = pick([2, 3, 4, 5, 6, 7]);
-          const sec = min * 60;
-          return {
-            type: 'number',
-            tag: '練習2（道のり・単位注意）',
-            before: `秒速${speed}mで${min}分間進むと`,
-            after: `m進みます。`,
-            answer: speed * sec,
-            hint: `${min}分を秒に直してからかけ算しよう！（1分＝60秒）`,
-            exp: `${min}分 ＝ ${sec}秒。${speed} × ${sec} ＝ ${speed * sec}m`
-          };
-        }
-      } else {
-        const sub = pick([1, 2, 3]);
-        if (sub === 1) {
-          const speed = pick([6, 8, 9, 10, 12, 15]);
-          const time = randInt(15, 45) * 2;
-          const dist = speed * time;
-          return {
-            type: 'number',
-            tag: '練習3（時間）',
-            before: `秒速${speed}mで走る人が${dist}m走るには`,
-            after: `秒間かかります。`,
-            answer: time,
-            hint: '時間 ＝ 道のり ÷ 速さ',
-            exp: `${dist} ÷ ${speed} ＝ ${time}秒`
-          };
-        } else if (sub === 2) {
-          const speed = pick([40, 50, 60, 80, 100]);
-          const time = randInt(3, 8);
-          const dist = speed * time;
-          return {
-            type: 'number',
-            tag: '練習3（時間）',
-            before: `${dist}kmを`,
-            after: `時間で走る車は時速${speed}kmの車です。`,
-            answer: time,
-            hint: '時間 ＝ 道のり ÷ 速さ',
-            exp: `${dist} ÷ ${speed} ＝ ${time}時間`
-          };
-        } else {
-          const speed = pick([4, 5, 6, 7, 8]);
-          const min = pick([2, 3, 4, 5]);
-          const dist = speed * min * 60;
-          return {
-            type: 'number',
-            tag: '練習3（時間・単位注意）',
-            before: `秒速${speed}mで走る人は${dist}mを`,
-            after: `分間で走ります。`,
-            answer: min,
-            hint: '秒を求めてから60でわって分にしよう！',
-            exp: `${dist} ÷ ${speed} ＝ ${min * 60}秒。${min * 60} ÷ 60 ＝ ${min}分間`
-          };
-        }
-      }
-    }
-
-    function generateConvertProblem() {
-      const type = pick([4, 5]);
-      if (type === 4) {
-        const sub = pick([1, 2, 3, 4]);
-        if (sub === 1) {
-          const v = pick([15, 20, 25, 30, 40, 8.5, 12.5]);
-          return {
-            type: 'number',
-            tag: '練習4（秒速→分速）',
-            before: `秒速${v}m は 分速`,
-            after: `mです。`,
-            answer: fmt(v * 60),
-            hint: '秒速 × 60 ＝ 分速',
-            exp: `${v} × 60 ＝ ${fmt(v * 60)}`
-          };
-        } else if (sub === 2) {
-          const v = pick([25, 50, 75, 100, 120, 2.5]);
-          return {
-            type: 'number',
-            tag: '練習4（秒速m→分速km）',
-            before: `秒速${v}m は 分速`,
-            after: `kmです。`,
-            answer: fmt((v * 60) / 1000),
-            hint: '×60で分速mにしてから、÷1000でkmに直そう！',
-            exp: `${v} × 60 ÷ 1000 ＝ ${fmt((v * 60) / 1000)}`
-          };
-        } else if (sub === 3) {
-          const v = pick([40, 50, 60, 80, 120, 32.5]);
-          return {
-            type: 'number',
-            tag: '練習4（分速m→時速km）',
-            before: `分速${v}m は 時速`,
-            after: `kmです。`,
-            answer: fmt((v * 60) / 1000),
-            hint: '×60 ÷ 1000 で時速kmに直そう！',
-            exp: `${v} × 60 ÷ 1000 ＝ ${fmt((v * 60) / 1000)}`
-          };
-        } else {
-          const v = pick([2.5, 5, 7.5, 10, 12.5, 15]);
-          return {
-            type: 'number',
-            tag: '練習4（秒速m→時速km）',
-            before: `秒速${v}m は 時速`,
-            after: `kmです。`,
-            answer: fmt((v * 3600) / 1000),
-            hint: '×60×60÷1000 で時速kmに直そう！',
-            exp: `${v} × 60 × 60 ÷ 1000 ＝ ${fmt((v * 3600) / 1000)}`
-          };
-        }
-      } else {
-        const sub = pick([1, 2, 3]);
-        if (sub === 1) {
-          const v = pick([90, 150, 210, 3720]);
-          return {
-            type: 'number',
-            tag: '練習5（時速→分速）',
-            before: `時速${v}m は 分速`,
-            after: `mです。`,
-            answer: fmt(v / 60),
-            hint: '時速 ÷ 60 ＝ 分速',
-            exp: `${v} ÷ 60 ＝ ${fmt(v / 60)}`
-          };
-        } else if (sub === 2) {
-          const v = pick([48, 60, 72, 90, 108, 120]);
-          return {
-            type: 'number',
-            tag: '練習5（時速km→分速m）',
-            before: `時速${v}km は 分速`,
-            after: `mです。`,
-            answer: fmt((v * 1000) / 60),
-            hint: '×1000 ÷ 60 で分速mに直そう！',
-            exp: `${v} × 1000 ÷ 60 ＝ ${fmt((v * 1000) / 60)}`
-          };
-        } else {
-          const v = pick([36, 54, 72, 90, 108, 396]);
-          return {
-            type: 'number',
-            tag: '練習5（時速km→秒速m）',
-            before: `時速${v}km は 秒速`,
-            after: `mです。`,
-            answer: fmt((v * 1000) / 3600),
-            hint: '×1000 ÷ 60 ÷ 60 で秒速mに直そう！',
-            exp: `${v} × 1000 ÷ 60 ÷ 60 ＝ ${fmt((v * 1000) / 3600)}`
-          };
-        }
-      }
-    }
-
-    function generateAppliedProblem() {
-      if (Math.random() < 0.35) {
-        const fracProblems = [
-          {
-            type: 'fraction',
-            tag: '練習7（応用・分数）',
-            before: '200mを時速2と2/3kmで進むと',
-            after: '時間かかります。',
-            num: 3,
-            den: 40,
-            hint: '200m＝1/5km。1/5 ÷ 8/3 ＝ 1/5 × 3/8 ＝ 3/40 時間！',
-            exp: '200m ＝ 1/5km。1/5 ÷ 2と2/3 ＝ 1/5 ÷ 8/3 ＝ 1/5 × 3/8 ＝ 3/40 時間'
-          },
-          {
-            type: 'fraction',
-            tag: '練習7（応用・分数）',
-            before: '900mを時速3.6kmで進むと',
-            after: '時間かかります。',
-            num: 1,
-            den: 4,
-            hint: '900m＝0.9km。0.9 ÷ 3.6 ＝ 9/36 を約分して 1/4 時間！',
-            exp: '900m ＝ 0.9km。0.9 ÷ 3.6 ＝ 9/36 ＝ 1/4 時間'
-          },
-          {
-            type: 'fraction',
-            tag: '練習7（応用・分数）',
-            before: '400mを分速1.5kmで進むと',
-            after: '分かかります。',
-            num: 4,
-            den: 15,
-            hint: '400m＝0.4km。0.4 ÷ 1.5 ＝ 4/15 分！',
-            exp: '400m ＝ 0.4km。0.4 ÷ 1.5 ＝ 4/15 分'
-          },
-          {
-            type: 'fraction',
-            tag: '練習7（応用・分数）',
-            before: '150mを分速1kmで進むと',
-            after: '分かかります。',
-            num: 3,
-            den: 20,
-            hint: '150m＝150/1000km。約分して 3/20 分！',
-            exp: '150 ÷ 1000 ＝ 150/1000 ＝ 3/20 分'
-          }
-        ];
-        return pick(fracProblems);
-      }
-
-      const type = pick([6, 7]);
-      if (type === 6) {
-        const min = pick([2, 3, 4, 5]);
-        const minSpeed = pick([300, 400, 500, 600, 700, 800]);
-        const dist = minSpeed * min;
-        const ans = (minSpeed * 60) / 1000;
+        const speed = pick([40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 240, 250, 300]);
+        const time = randInt(2, 12);
         return {
-          type: 'number',
-          tag: '練習6（応用・時速）',
-          before: `${dist}mを${min}分間で走る人は時速`,
-          after: `kmです。`,
-          answer: fmt(ans),
-          hint: '分速mを求めてから ×60 ÷ 1000 で時速kmに直そう！',
-          exp: `${dist} ÷ ${min} ＝ 分速${minSpeed}m。${minSpeed} × 60 ÷ 1000 ＝ 時速${fmt(ans)}km`
+          type: 'number', tag: '基本練習Lv.1（速さ）',
+          before: `${time}分間で${speed * time}m進む${pick(['歩く人', '走る人', '自転車', '犬'])}の速さは分速`,
+          after: 'mです。', answer: speed,
+          hint: '速さ ＝ 進んだ道のり ÷ かかった時間',
+          exp: `${speed * time} ÷ ${time} ＝ ${speed}（分速${speed}m）`
+        };
+      } else if (type === 2) {
+        const speed = pick([30, 40, 50, 60, 70, 75, 80, 90, 100, 120, 200, 800, 900]);
+        const time = randInt(2, 9);
+        const actor = speed >= 500 ? '飛行機' : speed >= 150 ? '新幹線' : pick(['自動車', '電車', '特急', 'バス']);
+        return {
+          type: 'number', tag: '基本練習Lv.1（速さ）',
+          before: `${time}時間で${speed * time}km進む${actor}の速さは時速`,
+          after: 'kmです。', answer: speed,
+          hint: '速さ ＝ 進んだ道のり ÷ かかった時間',
+          exp: `${speed * time} ÷ ${time} ＝ ${speed}（時速${speed}km）`
+        };
+      } else if (type === 3) {
+        const p = pick([
+          { dist: 90, time: 12, ans: 7.5 }, { dist: 60, time: 8, ans: 7.5 },
+          { dist: 144, time: 12, ans: 12 }, { dist: 204, time: 17, ans: 12 },
+          { dist: 100, time: 16, ans: 6.25 }, { dist: 210, time: 14, ans: 15 },
+          { dist: 196, time: 14, ans: 14 }, { dist: 170, time: 20, ans: 8.5 }
+        ]);
+        return {
+          type: 'number', tag: '基本練習Lv.1（速さ）',
+          before: `${p.dist}mを${p.time}秒で走る${pick(['人', '馬', '鳥', '自転車'])}は秒速`,
+          after: 'mです。', answer: p.ans,
+          hint: '速さ ＝ 道のり ÷ 時間', exp: `${p.dist} ÷ ${p.time} ＝ ${p.ans}`
+        };
+      } else if (type === 4) {
+        const speed = pick([40, 50, 60, 62, 70, 75, 80, 90, 100, 120, 220]);
+        const time = randInt(2, 8);
+        return {
+          type: 'number', tag: '基本練習Lv.1（道のり）',
+          before: `時速${speed}kmの電車に乗ると${time}時間で`, after: 'km走ります。',
+          answer: speed * time, hint: '道のり ＝ 速さ × 時間', exp: `${speed} × ${time} ＝ ${speed * time}km`
+        };
+      } else if (type === 5) {
+        const speed = pick([4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 18]);
+        const time = randInt(12, 45);
+        return {
+          type: 'number', tag: '基本練習Lv.1（時間）',
+          before: `秒速${speed}mで走るものが${speed * time}m進むには`, after: '秒間かかります。',
+          answer: time, hint: '時間 ＝ 道のり ÷ 速さ', exp: `${speed * time} ÷ ${speed} ＝ ${time}秒`
         };
       } else {
-        const speed = pick([6, 8, 10, 12]);
-        const min = randInt(1, 2);
-        const sec = pick([6, 10, 15, 20, 30]);
-        const totalSec = min * 60 + sec;
+        const speed = pick([30, 40, 50, 60, 75, 80, 100, 120, 225]);
+        const time = randInt(2, 10);
         return {
-          type: 'number',
-          tag: '練習7（○分△秒）',
-          before: `秒速${speed}mの鳥は${min}分${sec}秒で`,
-          after: `m進みます。`,
-          answer: speed * totalSec,
-          hint: `${min}分${sec}秒をすべて「秒」に直そう！`,
-          exp: `${min}分${sec}秒 ＝ ${totalSec}秒。${speed} × ${totalSec} ＝ ${speed * totalSec}m`
+          type: 'number', tag: '基本練習Lv.1（時間）',
+          before: `${speed * time}kmを`, after: `時間で走る車は時速${speed}kmです。`,
+          answer: time, hint: '時間 ＝ 道のり ÷ 速さ', exp: `${speed * time} ÷ ${speed} ＝ ${time}時間`
+        };
+      }
+    }
+
+    function generateLv2Problem() {
+      const sub = pick([1, 2, 3, 4, 5, 6]);
+      if (sub === 1) {
+        const speed = pick([3, 4, 5, 6, 7, 8, 9, 10, 12, 15]);
+        const min = pick([2, 3, 4, 5, 6, 7, 10, 15]);
+        return {
+          type: 'number', tag: '基本練習Lv.2',
+          before: `秒速${speed}mで${min}分間進むと`, after: 'm進みます。',
+          answer: speed * min * 60, hint: `${min}分＝${min * 60}秒に直そう！`,
+          exp: `${speed} × ${min * 60} ＝ ${speed * min * 60}m`
+        };
+      } else if (sub === 2) {
+        const speed = pick([4, 5, 6, 7, 8, 10, 12]);
+        const min = pick([2, 3, 4, 5, 6, 8]);
+        return {
+          type: 'number', tag: '基本練習Lv.2',
+          before: `秒速${speed}mで走る人は${speed * min * 60}mを`, after: '分間で走ります。',
+          answer: min, hint: '秒を求めてから60でわろう！',
+          exp: `${speed * min * 60} ÷ ${speed} ÷ 60 ＝ ${min}分間`
+        };
+      } else if (sub === 3) {
+        const speed = pick([30, 40, 50, 60, 80, 100]);
+        const min = pick([15, 30, 45, 90, 150]);
+        const dist = (speed * min) / 60;
+        return {
+          type: 'number', tag: '基本練習Lv.2',
+          before: `時速${speed}kmで走る車は${fmt(dist)}kmを`, after: '分間で走ります。',
+          answer: min, hint: '時間を求めてから60をかけよう！',
+          exp: `${fmt(dist)} ÷ ${speed} × 60 ＝ ${min}分間`
+        };
+      } else if (sub === 4) {
+        const speed = pick([50, 60, 80, 100, 120, 150, 200]);
+        const hr = pick([1, 2, 3, 4]);
+        return {
+          type: 'number', tag: '基本練習Lv.2',
+          before: `分速${speed}mで進むと${hr}時間で`, after: 'km進みます。',
+          answer: fmt((speed * hr * 60) / 1000), hint: 'mを求めて÷1000でkmに直そう！',
+          exp: `${speed} × ${hr * 60} ÷ 1000 ＝ ${fmt((speed * hr * 60) / 1000)}km`
+        };
+      } else if (sub === 5) {
+        const speed = pick([5, 6, 8, 10, 12, 15, 20]);
+        const min = pick([5, 10, 15, 20]);
+        return {
+          type: 'number', tag: '基本練習Lv.2',
+          before: `秒速${speed}mで${min}分間進むと`, after: 'km進みます。',
+          answer: fmt((speed * min * 60) / 1000), hint: '秒に直してmを求め、÷1000しよう！',
+          exp: `${speed} × ${min * 60} ÷ 1000 ＝ ${fmt((speed * min * 60) / 1000)}km`
+        };
+      } else {
+        const speed = pick([50, 60, 80, 100, 120, 200]);
+        const min = pick([5, 10, 15, 20, 25]);
+        return {
+          type: 'number', tag: '基本練習Lv.2',
+          before: `分速${speed}mで歩く人は${fmt((speed * min) / 1000)}kmを`, after: '分間で歩きます。',
+          answer: min, hint: 'kmをmに直してからわろう！',
+          exp: `${speed * min} ÷ ${speed} ＝ ${min}分間`
+        };
+      }
+    }
+
+    function generateLv3Problem() {
+      const sub = pick([1, 2, 3, 4, 5, 6, 7]);
+      if (sub === 1) {
+        const v = pick([8.5, 12.5, 15, 20, 25, 30, 40, 50]);
+        return { type: 'number', tag: '速さの単位変換Lv.3', before: `秒速${v}m は 分速`, after: 'mです。', answer: fmt(v * 60), hint: '×60', exp: `${v} × 60 ＝ ${fmt(v * 60)}` };
+      } else if (sub === 2) {
+        const v = pick([2.5, 25, 50, 75, 100, 120]);
+        return { type: 'number', tag: '速さの単位変換Lv.3', before: `秒速${v}m は 分速`, after: 'kmです。', answer: fmt((v * 60) / 1000), hint: '×60÷1000', exp: `${v} × 60 ÷ 1000 ＝ ${fmt((v * 60) / 1000)}` };
+      } else if (sub === 3) {
+        const v = pick([32.5, 40, 50, 60, 80, 120, 150]);
+        return { type: 'number', tag: '速さの単位変換Lv.3', before: `分速${v}m は 時速`, after: 'kmです。', answer: fmt((v * 60) / 1000), hint: '×60÷1000', exp: `${v} × 60 ÷ 1000 ＝ ${fmt((v * 60) / 1000)}` };
+      } else if (sub === 4) {
+        const v = pick([2.5, 5, 7.5, 10, 12.5, 15, 20]);
+        return { type: 'number', tag: '速さの単位変換Lv.3', before: `秒速${v}m は 時速`, after: 'kmです。', answer: fmt((v * 3600) / 1000), hint: '×60×60÷1000', exp: `${v} × 3600 ÷ 1000 ＝ ${fmt((v * 3600) / 1000)}` };
+      } else if (sub === 5) {
+        const v = pick([90, 150, 210, 360, 3720]);
+        return { type: 'number', tag: '速さの単位変換Lv.3', before: `時速${v}m は 分速`, after: 'mです。', answer: fmt(v / 60), hint: '÷60', exp: `${v} ÷ 60 ＝ ${fmt(v / 60)}` };
+      } else if (sub === 6) {
+        const v = pick([48, 60, 72, 90, 108, 120]);
+        return { type: 'number', tag: '速さの単位変換Lv.3', before: `時速${v}km は 分速`, after: 'mです。', answer: fmt((v * 1000) / 60), hint: '×1000÷60', exp: `${v} × 1000 ÷ 60 ＝ ${fmt((v * 1000) / 60)}` };
+      } else {
+        const v = pick([36, 54, 72, 90, 108, 144, 396]);
+        return { type: 'number', tag: '速さの単位変換Lv.3', before: `時速${v}km は 秒速`, after: 'mです。', answer: fmt((v * 1000) / 3600), hint: '×1000÷3600', exp: `${v} × 1000 ÷ 3600 ＝ ${fmt((v * 1000) / 3600)}` };
+      }
+    }
+
+    function generateLv4Problem() {
+      if (Math.random() < 0.4) {
+        return pick([
+          { type: 'fraction', tag: '応用練習Lv.4（分数）', before: '200mを時速2と2/3kmで進むと', after: '時間かかります。', num: 3, den: 40, hint: '1/5 ÷ 8/3 ＝ 3/40', exp: '200m ＝ 1/5km。1/5 ÷ 8/3 ＝ 3/40 時間' },
+          { type: 'fraction', tag: '応用練習Lv.4（分数）', before: '900mを時速3.6kmで進むと', after: '時間かかります。', num: 1, den: 4, hint: '0.9 ÷ 3.6 ＝ 1/4', exp: '0.9 ÷ 3.6 ＝ 9/36 ＝ 1/4 時間' },
+          { type: 'fraction', tag: '応用練習Lv.4（分数）', before: '400mを分速1.5kmで進むと', after: '分かかります。', num: 4, den: 15, hint: '0.4 ÷ 1.5 ＝ 4/15', exp: '0.4 ÷ 1.5 ＝ 4/15 分' },
+          { type: 'fraction', tag: '応用練習Lv.4（分数）', before: '600mを時速4.5kmで進むと', after: '時間かかります。', num: 2, den: 15, hint: '0.6 ÷ 4.5 ＝ 2/15', exp: '0.6 ÷ 4.5 ＝ 6/45 ＝ 2/15 時間' },
+          { type: 'fraction', tag: '応用練習Lv.4（分数）', before: '1200mを時速3.2kmで進むと', after: '時間かかります。', num: 3, den: 8, hint: '1.2 ÷ 3.2 ＝ 3/8', exp: '1.2 ÷ 3.2 ＝ 12/32 ＝ 3/8 時間' }
+        ]);
+      }
+      const min = pick([2, 3, 4, 5]);
+      const minSpeed = pick([300, 400, 500, 600, 800]);
+      return {
+        type: 'number', tag: '応用練習Lv.4',
+        before: `${minSpeed * min}mを${min}分間で走る人は時速`, after: 'kmです。',
+        answer: fmt((minSpeed * 60) / 1000), hint: '分速を求めてから×60÷1000',
+        exp: `${minSpeed * min} ÷ ${min} ＝ 分速${minSpeed}m。${minSpeed} × 60 ÷ 1000 ＝ ${fmt((minSpeed * 60) / 1000)}km`
+      };
+    }
+
+    // Lv.5：旅人算の基本問題（出会い算・追いつき算）
+    function generateLv5Problem() {
+      const kind = pick(['meet', 'chase']);
+      if (kind === 'meet') {
+        const sub = pick([1, 2]);
+        const vA = pick([60, 70, 80, 90, 100, 120]);
+        const vB = pick([50, 60, 70, 80, 90, 110]);
+        const t = randInt(4, 15);
+        const total = (vA + vB) * t;
+        const unit = pick(['m', '分']);
+        const speedUnit = unit === 'm' ? '分速' : '時速';
+        const distUnit = unit === 'm' ? 'm' : 'km';
+        const timeUnit = unit === 'm' ? '分' : '時間';
+
+        const diagram = {
+          kind: 'meet', nameA: 'A', nameB: 'B',
+          vA, vB, speedA: `${speedUnit}${vA}${distUnit}`, speedB: `${speedUnit}${vB}${distUnit}`,
+          totalLabel: `${total}${distUnit}`, sumSpeed: `${vA + vB}${distUnit}/${timeUnit}`
+        };
+
+        if (sub === 1) {
+          return {
+            type: 'number', tag: '旅人算Lv.5（出会い）',
+            before: `${total}${distUnit}はなれた2地点からAとBが向かい合って同時に出発します。Aは${speedUnit}${vA}${distUnit}、Bは${speedUnit}${vB}${distUnit}で進むと、`,
+            after: `${timeUnit}後に出会います。`, answer: t,
+            hint: '2人が1分（1時間）に近づく道のりの和 ＝ 速さA ＋ 速さB',
+            exp: `(${vA} ＋ ${vB}) ＝ ${vA + vB}。${total} ÷ ${vA + vB} ＝ ${t}${timeUnit}`,
+            diagram
+          };
+        } else {
+          return {
+            type: 'number', tag: '旅人算Lv.5（出会い・道のり）',
+            before: `Aは${speedUnit}${vA}${distUnit}、Bは${speedUnit}${vB}${distUnit}で向かい合って同時に出発し、${t}${timeUnit}後に出会いました。2地点の道のりは`,
+            after: `${distUnit}です。`, answer: total,
+            hint: '道のり ＝ (速さA ＋ 速さB) × 出会うまでの時間',
+            exp: `(${vA} ＋ ${vB}) × ${t} ＝ ${total}${distUnit}`,
+            diagram
+          };
+        }
+      } else {
+        const sub = pick([1, 2]);
+        const vB = pick([60, 70, 80, 90, 100]);
+        const diff = pick([20, 30, 40, 50, 60]);
+        const vA = vB + diff;
+        const headMin = randInt(3, 8);
+        const lead = vB * headMin;
+        const catchMin = (lead / diff);
+        const diagram = {
+          kind: 'chase', nameA: 'A', nameB: 'B',
+          speedA: `分速${vA}m`, speedB: `分速${vB}m`,
+          leadLabel: `${lead}m`, diffSpeed: `分速${diff}m`, headRatio: 0.3
+        };
+
+        if (sub === 1) {
+          return {
+            type: 'number', tag: '旅人算Lv.5（追いつき）',
+            before: `Bが分速${vB}mで出発して${headMin}分後に、Aが分速${vA}mでBを追いかけます。AがBに追いつくのは`,
+            after: '分後です。', answer: catchMin,
+            hint: '先発の差 ÷ (速さA − 速さB) で追いつく時間がわかるよ！',
+            exp: `差は ${vB} × ${headMin} ＝ ${lead}m。${lead} ÷ (${vA} − ${vB}) ＝ ${catchMin}分後`,
+            diagram
+          };
+        } else {
+          return {
+            type: 'number', tag: '旅人算Lv.5（追いつき・速さ）',
+            before: `Bが分速${vB}mで出発して${headMin}分後に、Aが追いかけたところ${catchMin}分で追いつきました。Aの速さは分速`,
+            after: 'mです。', answer: vA,
+            hint: 'まず追いつくために必要な「1分あたりの差」を求めよう！',
+            exp: `差は ${lead} ÷ ${catchMin} ＝ 分速${diff}m。${vB} ＋ ${diff} ＝ 分速${vA}m`,
+            diagram
+          };
+        }
+      }
+    }
+
+    // Lv.6：旅人算の応用問題（単位変換・往復・追いつき応用）
+    function generateLv6Problem() {
+      const sub = pick([1, 2, 3, 4]);
+      if (sub === 1) {
+        // 出会い算（分速m → km換算）
+        const vA = pick([80, 100, 120, 140]);
+        const vB = pick([70, 80, 100, 120]);
+        const t = pick([10, 12, 15, 20, 25]);
+        const totalKm = ((vA + vB) * t) / 1000;
+        return {
+          type: 'number', tag: '旅人算Lv.6（出会い・単位変換）',
+          before: `${fmt(totalKm)}kmはなれた2地点から、Aは分速${vA}m、Bは分速${vB}mで向かい合って同時に出発します。出会うのは`,
+          after: '分後です。', answer: t,
+          hint: `${fmt(totalKm)}km を ${(vA + vB) * t}m に直してからわろう！`,
+          exp: `${fmt(totalKm)}km ＝ ${(vA + vB) * t}m。${(vA + vB) * t} ÷ (${vA} ＋ ${vB}) ＝ ${t}分後`,
+          diagram: {
+            kind: 'meet', nameA: 'A', nameB: 'B', vA, vB,
+            speedA: `分速${vA}m`, speedB: `分速${vB}m`,
+            totalLabel: `${(vA + vB) * t}m`, sumSpeed: `${vA + vB}m/分`
+          }
+        };
+      } else if (sub === 2) {
+        // 追いつき算（時速km × 分単位のリード）
+        const vB = pick([6, 8, 10, 12]);
+        const diff = pick([4, 6, 8]);
+        const vA = vB + diff;
+        const headMin = pick([5, 10, 15]);
+        const leadKm = (vB * headMin) / 60;
+        const catchMin = (leadKm / diff) * 60;
+        if (!Number.isInteger(catchMin)) return generateLv6Problem();
+        return {
+          type: 'number', tag: '旅人算Lv.6（追いつき・分変換）',
+          before: `Bが時速${vB}kmで出発して${headMin}分後に、Aが時速${vA}kmで追いかけます。AがBに追いつくのは`,
+          after: '分後です。', answer: catchMin,
+          hint: '時速を「1分に進むkm」に直して考えるか、時間→分に直そう！',
+          exp: `リード ${fmt(leadKm)}km ÷ 差${diff}km/時 ＝ ${fmt(leadKm / diff)}時間 ＝ ${catchMin}分後`,
+          diagram: {
+            kind: 'chase', nameA: 'A', nameB: 'B',
+            speedA: `時速${vA}km`, speedB: `時速${vB}km`,
+            leadLabel: `${fmt(leadKm)}km`, diffSpeed: `時速${diff}km`, headRatio: 0.32
+          }
+        };
+      } else if (sub === 3) {
+        // 池の周回（反対方向＝出会い算）
+        const vA = pick([120, 150, 180, 200]);
+        const vB = pick([80, 100, 120, 140]);
+        const t = pick([4, 5, 6, 8, 10]);
+        const lap = (vA + vB) * t;
+        return {
+          type: 'number', tag: '旅人算Lv.6（池の周回・反対）',
+          before: `1周${lap}mの池を、Aは分速${vA}m、Bは分速${vB}mで同じ場所から反対向きに回ります。2人が初めて出会うのは`,
+          after: '分後です。', answer: t,
+          hint: '反対向きに回るときは、2人の速さの「和」で1周分をわろう！',
+          exp: `${lap} ÷ (${vA} ＋ ${vB}) ＝ ${t}分後`,
+          diagram: {
+            kind: 'meet', nameA: 'A', nameB: 'B', vA, vB,
+            speedA: `分速${vA}m`, speedB: `分速${vB}m`,
+            totalLabel: `1周${lap}m`, sumSpeed: `${vA + vB}m/分`
+          }
+        };
+      } else {
+        // 池の周回（同じ方向＝追いつき算）
+        const vB = pick([90, 100, 120, 150]);
+        const diff = pick([30, 40, 50, 60]);
+        const vA = vB + diff;
+        const t = pick([6, 8, 10, 12, 15]);
+        const lap = diff * t;
+        return {
+          type: 'number', tag: '旅人算Lv.6（池の周回・同じ向き）',
+          before: `1周${lap}mの池を、Aは分速${vA}m、Bは分速${vB}mで同じ場所から同じ向きに回ります。AがBに初めて追いつくのは`,
+          after: '分後です。', answer: t,
+          hint: '同じ向きに回るときは、1周分の差 ÷ (速さA − 速さB)！',
+          exp: `${lap} ÷ (${vA} − ${vB}) ＝ ${t}分後`,
+          diagram: {
+            kind: 'chase', nameA: 'A', nameB: 'B',
+            speedA: `分速${vA}m`, speedB: `分速${vB}m`,
+            leadLabel: `1周${lap}m`, diffSpeed: `分速${diff}m`, headRatio: 0.25
+          }
         };
       }
     }
 
     // 状態管理
     const MAX_Q = 10;
-    let currentMode = 'basic';
+    let currentMode = 'lv1';
     let currentQ = null;
     let userInput = '';
     let fracInput = { num: '', den: '' };
     let activeField = 'num';
-    let qIndex = 1;
-    let score = 0;
-    let streak = 0;
+    let qIndex = 1, score = 0, streak = 0;
     let isAnswered = false;
+    let usedQuestions = new Set();
 
     const el = {
       qCount: document.getElementById('qCount'),
@@ -848,6 +919,7 @@
       feedbackBox: document.getElementById('feedbackBox'),
       feedbackTitle: document.getElementById('feedbackTitle'),
       feedbackExp: document.getElementById('feedbackExp'),
+      diagramArea: document.getElementById('diagramArea'),
       submitBtn: document.getElementById('submitBtn'),
       switchBtn: document.getElementById('switchBtn'),
       dotBtn: document.getElementById('dotBtn'),
@@ -861,19 +933,33 @@
     };
 
     function getModeName(mode) {
-      if (mode === 'basic') return '基本練習（練習1〜3）';
-      if (mode === 'convert') return '単位変換（練習4〜5）';
-      return '応用練習（練習6〜7）';
+      return {
+        lv1: '基本練習Lv.1', lv2: '基本練習Lv.2', lv3: '速さの単位変換Lv.3',
+        lv4: '応用練習Lv.4', lv5: '旅人算Lv.5', lv6: '旅人算Lv.6'
+      }[mode] || '基本練習Lv.1';
+    }
+
+    function pickUniqueProblem(mode) {
+      const gen = () => ({
+        lv1: generateLv1Problem, lv2: generateLv2Problem, lv3: generateLv3Problem,
+        lv4: generateLv4Problem, lv5: generateLv5Problem, lv6: generateLv6Problem
+      }[mode]());
+      for (let i = 0; i < 60; i++) {
+        const q = gen();
+        const key = `${q.before}|${q.after}`;
+        if (!usedQuestions.has(key)) { usedQuestions.add(key); return q; }
+      }
+      usedQuestions.clear();
+      const q = gen();
+      usedQuestions.add(`${q.before}|${q.after}`);
+      return q;
     }
 
     function selectFractionField(field) {
       if (isAnswered || currentQ?.type !== 'fraction') return;
       activeField = field;
-      const numEl = document.getElementById('input-num');
-      const denEl = document.getElementById('input-den');
-      if (!numEl || !denEl) return;
-      numEl.classList.toggle('active', field === 'num');
-      denEl.classList.toggle('active', field === 'den');
+      document.getElementById('input-num')?.classList.toggle('active', field === 'num');
+      document.getElementById('input-den')?.classList.toggle('active', field === 'den');
     }
 
     function renderAnswerDisplay(status = '') {
@@ -900,12 +986,12 @@
       activeField = 'num';
       el.hintBox.classList.add('hidden');
       el.feedbackBox.classList.add('hidden');
+      el.diagramArea.classList.add('hidden');
+      el.diagramArea.innerHTML = '';
       el.submitBtn.textContent = 'こたえあわせ';
       el.submitBtn.className = 'numpad-btn col-span-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xl font-extrabold py-3 rounded-2xl shadow-sm border-b-4 border-emerald-700';
 
-      if (currentMode === 'basic') currentQ = generateBasicProblem();
-      else if (currentMode === 'convert') currentQ = generateConvertProblem();
-      else currentQ = generateAppliedProblem();
+      currentQ = pickUniqueProblem(currentMode);
 
       const isFrac = currentQ.type === 'fraction';
       el.switchBtn.disabled = !isFrac;
@@ -934,7 +1020,7 @@
       }
     }
 
-    function showNotice(titleHtml, expText, tone = 'amber') {
+    function showNotice(titleHtml, expText, tone = 'amber', diagramData = null) {
       const map = {
         amber: 'border-amber-300 bg-amber-50 text-amber-900',
         emerald: 'border-emerald-300 bg-emerald-50 text-emerald-900',
@@ -943,16 +1029,19 @@
       el.feedbackBox.className = `mt-4 p-3.5 rounded-2xl border-2 animate-pop ${map[tone]}`;
       el.feedbackTitle.innerHTML = titleHtml;
       el.feedbackExp.innerHTML = formatMathText(expText);
+      if (diagramData && (currentMode === 'lv5' || currentMode === 'lv6')) {
+        el.diagramArea.innerHTML = buildTravelerDiagramSVG(diagramData);
+        el.diagramArea.classList.remove('hidden');
+      } else {
+        el.diagramArea.classList.add('hidden');
+      }
       el.feedbackBox.classList.remove('hidden');
     }
 
     function checkAnswer() {
       if (isAnswered) {
         if (qIndex >= MAX_Q) showResult();
-        else {
-          qIndex++;
-          loadQuestion();
-        }
+        else { qIndex++; loadQuestion(); }
         return;
       }
 
@@ -963,34 +1052,19 @@
           showNotice('⚠️ 分子と分母を入力してね！', '「切替」ボタンで分子と分母を切り替えられます。', 'amber');
           return;
         }
-
         const g = gcd(uNum, uDen);
-        const rNum = uNum / g;
-        const rDen = uDen / g;
-
         if (uNum === currentQ.num && uDen === currentQ.den) {
-          isAnswered = true;
-          score++;
-          streak++;
+          isAnswered = true; score++; streak++;
           renderAnswerDisplay('correct');
           showNotice('⭕ 正解！すごい！！', `【考え方】 ${currentQ.exp}`, 'emerald');
-        } else if (rNum === currentQ.num && rDen === currentQ.den) {
+        } else if (uNum / g === currentQ.num && uDen / g === currentQ.den) {
           renderAnswerDisplay('wrong');
-          showNotice(
-            '✨ おしい！約分しよう！',
-            `値は合っているよ。これ以上われない分数（${currentQ.num}/${currentQ.den}）に直そう。`,
-            'amber'
-          );
+          showNotice('✨ おしい！約分しよう！', `これ以上われない分数（${currentQ.num}/${currentQ.den}）に直そう。`, 'amber');
           return;
         } else {
-          isAnswered = true;
-          streak = 0;
+          isAnswered = true; streak = 0;
           renderAnswerDisplay('wrong');
-          showNotice(
-            `❌ おしい！正解は ${fracHTML(currentQ.num, currentQ.den)}`,
-            `【考え方】 ${currentQ.exp}`,
-            'rose'
-          );
+          showNotice(`❌ おしい！正解は ${fracHTML(currentQ.num, currentQ.den)}`, `【考え方】 ${currentQ.exp}`, 'rose');
         }
       } else {
         if (!userInput || userInput === '.') {
@@ -1000,14 +1074,13 @@
         const isCorrect = Math.abs(parseFloat(userInput) - parseFloat(currentQ.answer)) < 0.001;
         isAnswered = true;
         if (isCorrect) {
-          score++;
-          streak++;
+          score++; streak++;
           renderAnswerDisplay('correct');
-          showNotice('⭕ 正解！すごい！！', `【考え方】 ${currentQ.exp}`, 'emerald');
+          showNotice('⭕ 正解！すごい！！', `【考え方】 ${currentQ.exp}`, 'emerald', currentQ.diagram);
         } else {
           streak = 0;
           renderAnswerDisplay('wrong');
-          showNotice(`❌ おしい！正解は「${currentQ.answer}」`, `【考え方】 ${currentQ.exp}`, 'rose');
+          showNotice(`❌ おしい！正解は「${currentQ.answer}」`, `【考え方】 ${currentQ.exp}`, 'rose', currentQ.diagram);
         }
       }
 
@@ -1028,9 +1101,8 @@
 
     function resetSession(mode = currentMode) {
       currentMode = mode;
-      qIndex = 1;
-      score = 0;
-      streak = 0;
+      qIndex = 1; score = 0; streak = 0;
+      usedQuestions.clear();
       el.scoreCount.textContent = '0';
       el.streakCount.textContent = '0';
       el.quizCard.classList.remove('hidden');
@@ -1039,51 +1111,35 @@
 
       document.querySelectorAll('.mode-tab').forEach(btn => {
         btn.className = btn.dataset.mode === currentMode
-          ? 'mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition bg-amber-500 text-white shadow'
-          : 'mode-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition text-amber-900 hover:bg-amber-200/70';
+          ? 'mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition bg-amber-500 text-white shadow leading-tight'
+          : 'mode-tab py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-amber-900 hover:bg-amber-200/70 leading-tight';
       });
       loadQuestion();
     }
 
     function handleKeyInput(key) {
       if (isAnswered) return;
-
       if (key === 'SWITCH') {
-        if (currentQ.type === 'fraction') {
-          selectFractionField(activeField === 'num' ? 'den' : 'num');
-        }
+        if (currentQ.type === 'fraction') selectFractionField(activeField === 'num' ? 'den' : 'num');
         return;
       }
-
       if (currentQ.type === 'fraction') {
         const cur = fracInput[activeField];
         if (key === 'C') fracInput[activeField] = '';
         else if (key === 'BS') fracInput[activeField] = cur.slice(0, -1);
-        else if (/^[0-9]$/.test(key) && cur.length < 4) {
-          fracInput[activeField] = cur === '0' ? key : cur + key;
-        }
+        else if (/^[0-9]$/.test(key) && cur.length < 4) fracInput[activeField] = cur === '0' ? key : cur + key;
         renderAnswerDisplay();
         return;
       }
-
       if (key === 'C') userInput = '';
       else if (key === 'BS') userInput = userInput.slice(0, -1);
-      else if (key === '.') {
-        if (!userInput.includes('.')) userInput = userInput === '' ? '0.' : userInput + '.';
-      } else if (/^[0-9]$/.test(key) && userInput.length < 8) {
-        userInput = userInput === '0' ? key : userInput + key;
-      }
+      else if (key === '.') { if (!userInput.includes('.')) userInput = userInput === '' ? '0.' : userInput + '.'; }
+      else if (/^[0-9]$/.test(key) && userInput.length < 8) userInput = userInput === '0' ? key : userInput + key;
       renderAnswerDisplay();
     }
 
-    // イベント登録
-    document.querySelectorAll('.mode-tab').forEach(btn => {
-      btn.addEventListener('click', () => resetSession(btn.dataset.mode));
-    });
-    document.querySelectorAll('[data-key]').forEach(btn => {
-      btn.addEventListener('click', () => handleKeyInput(btn.dataset.key));
-    });
-
+    document.querySelectorAll('.mode-tab').forEach(btn => btn.addEventListener('click', () => resetSession(btn.dataset.mode)));
+    document.querySelectorAll('[data-key]').forEach(btn => btn.addEventListener('click', () => handleKeyInput(btn.dataset.key)));
     el.submitBtn.addEventListener('click', checkAnswer);
     el.hintBtn.addEventListener('click', () => el.hintBox.classList.toggle('hidden'));
     el.restartBtn.addEventListener('click', () => resetSession());
@@ -1093,35 +1149,21 @@
       if (e.key >= '0' && e.key <= '9') handleKeyInput(e.key);
       else if (e.key === '.') handleKeyInput('.');
       else if (e.key === '/' || e.key === 'Tab') {
-        if (currentQ?.type === 'fraction') {
-          e.preventDefault();
-          handleKeyInput('SWITCH');
-        }
+        if (currentQ?.type === 'fraction') { e.preventDefault(); handleKeyInput('SWITCH'); }
       } else if (e.key === 'Backspace') handleKeyInput('BS');
       else if (e.key === 'Escape') handleKeyInput('C');
-      else if (e.key === 'Enter') {
-        e.preventDefault();
-        checkAnswer();
-      }
+      else if (e.key === 'Enter') { e.preventDefault(); checkAnswer(); }
     });
 
-    // 共有QRコードモーダル（オフライン描画）
     const qrModal = document.getElementById('qrModal');
     const qrCanvas = document.getElementById('qrCanvas');
     let qrGenerated = false;
-
     document.getElementById('qrOpenBtn').addEventListener('click', () => {
-      if (!qrGenerated) {
-        OfflineQR.renderToCanvas(qrCanvas, window.location.href, 180);
-        qrGenerated = true;
-      }
+      if (!qrGenerated) { OfflineQR.renderToCanvas(qrCanvas, window.location.href, 180); qrGenerated = true; }
       qrModal.classList.remove('hidden');
     });
-
     document.getElementById('qrCloseBtn').addEventListener('click', () => qrModal.classList.add('hidden'));
-    qrModal.addEventListener('click', (e) => {
-      if (e.target === qrModal) qrModal.classList.add('hidden');
-    });
+    qrModal.addEventListener('click', (e) => { if (e.target === qrModal) qrModal.classList.add('hidden'); });
 
     loadQuestion();
   </script>
